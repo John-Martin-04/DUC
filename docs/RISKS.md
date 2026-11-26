@@ -6,14 +6,13 @@ Highest impact first within each group. Close a row by moving it to "Closed" wit
 
 | ID | Concern | Impact | Mitigation | Status |
 |---|---|---|---|---|
-| M1 | Plain FedAvg is below local-only training (validation 0.609 against 0.675), so the proposal's acceptance target is not met | RQ1 answer is weaker | Fine-tuning grid on validation; report honestly either way (the proposal counts a miss as a result) | Open, grid running |
+| M1 | Plain FedAvg is below local-only training (validation 0.609 against 0.675) | Plain FedAvg misses the acceptance target | Federated + fine-tuning meets it on validation (0.691 against 0.675 local, 0.656 central); report both systems; confirm on test | Mitigated on validation; test pending |
 | M2 | RQ2's IID and Dirichlet levels need synthetic clients, which the harness can't express | RQ2 incomplete | Learning simulator, checked against the harness | Planned |
 | M3 | Simulator and harness could compute different things | RQ2 results not trustworthy | Five-seed equivalence check, mean within 0.005; repeat after code changes | Open |
 | M4 | The seed-0 sweep was scored on test data and informed the validation grid | Mild optimism in the reported test results | Disclose in the method; final selection on validation only | Mitigated, to disclose |
 | M5 | Tuning budgets differ: federated searched more settings than the baselines | Unequal comparison | State the budgets in the protocol; batch search added for federated | Mitigated, to state |
 | M6 | Selected federated learning rate (0.05) is the top of its grid | A better setting may exist above it | Optional check at 0.1, or state as a limitation | Open |
 | M7 | Baselines use Adam with early stopping; federated clients use SGD scored at the final round | Systems not trained identically | State in the method; it reflects how each system is normally run | To state |
-| M8 | Fine-tuned federated result (0.676) is one seed | Overclaiming | Five seeds in the fine-tuning grid | Grid running |
 | M9 | Rounds-to-target threshold and the communication accounting boundary are not defined | Efficiency and RQ1 cost answers missing | Define before the freeze; compute from existing logs | Open |
 | M10 | Rare classes may have little or no test support in some homes | Unstable per-class results | Report per-class support; minimum test windows per class (10) | Open |
 | M11 | The plan names TensorFlow Federated; no pipeline code uses it | Method differs from the plan | Simulator fills its role; supervisor to confirm | Asked |
@@ -47,4 +46,5 @@ Highest impact first within each group. Close a row by moving it to "Closed" wit
 | C2 | Stray result in the baseline selection table | Glob restricted (7d5cf13) | 26 Nov 2026 |
 | C3 | Context length and federated batch size not chosen on validation | Validation runs: keep both defaults | 26 Nov 2026 |
 | C4 | Mosquitto not found on Raspberry Pi OS | `brokers.py` checks `/usr/sbin` (ac052dc) | 26 Nov 2026 |
+| C6 | Fine-tuned federated result rested on one seed | Five-seed fine-tuning grid on validation (0.691 ± 0.002) | 26 Nov 2026 |
 | C5 | "Client availability not built" | It is built: `fraction` and `dropout_p` in the scenario files; never run yet | 26 Nov 2026 |

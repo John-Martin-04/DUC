@@ -22,9 +22,13 @@ None yet. The final RQ1 test run happens once, after every setting is fixed (PRO
 | V-ctx | Context 15 min: same order | 0.601 / 0.673 / 0.655 / 0.691 | 5 | same | current |
 | V-ctx | Context 5 + 15 min (default): same order | 0.609 / 0.675 / 0.656 / 0.693 | 5 | same | current |
 | V-bs | Federated batch 32 / 64 / 128 | 0.610 / 0.609 / 0.609 | 5 | `results/tuning/validation_batch.csv` | current |
-| V-ft | Federated + fine-tuning grid | **[running]** | 5 | `results/tuning/validation_finetune.csv` | — |
+| V-ft | Federated + fine-tuning: 1 epoch, lr ÷1 / ÷3 | 0.682 / 0.679 | 5 | `results/tuning/validation_finetune.csv` | current |
+| V-ft | Federated + fine-tuning: 5 epochs, lr ÷1 / ÷3 (selected: ÷3, tie) | 0.691 / 0.691 | 5 | same | current |
+| V-ft | For comparison, same report: plain FedAvg / fine-tuned baseline / local | 0.609 / 0.693 / 0.675 | 5 | same | current |
 
-Standard deviations across seeds for V-ctx and V-bs: 0.001 to 0.008 (see the CSV files).
+Standard deviations across seeds: V-ctx and V-bs 0.001 to 0.008; V-ft 0.001 to 0.003 (see the CSV files).
+
+On validation, federated + fine-tuning (0.691) is 1.6 points above local (0.675) and 3.5 points above central (0.656), so it meets the acceptance target; it ties the fine-tuned baseline (0.693), which needs pooled data. The test run gives the final numbers.
 
 ## Test results so far (default settings, before the protocol)
 

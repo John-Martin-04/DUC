@@ -35,7 +35,7 @@
 | Federated | Client learning rate 0.01 or 0.05 × local epochs 1 or 5 × FedProx mu 0 or 0.01 | 8 |
 | Federated | Batch 32, 64, 128 at the selected setting | 3 |
 | All four | Context 5, 15, or 5 + 15 minutes at the selected setting | 3 |
-| Federated + fine-tuning | Fine-tuning epochs 1 or 5 × learning rate divided by 1 or 3 | 4 **[running]** |
+| Federated + fine-tuning | Fine-tuning epochs 1 or 5 × learning rate divided by 1 or 3 | 4 |
 
 The budgets are not identical: the federated system searched more settings. This is stated, not hidden.
 
@@ -48,7 +48,7 @@ The budgets are not identical: the federated system searched more settings. This
 | Local | Learning rate 0.001, batch 64 | 0.675 |
 | Federated (FedAvg) | Client learning rate 0.05, 5 local epochs, mu 0, batch 128 | 0.609 |
 | Context, all systems | 5 + 15 minutes (default) | — |
-| Federated + fine-tuning | **[from tune_finetune.sh]** | — |
+| Federated + fine-tuning | FedAvg as above, then 5 epochs per home at learning rate 0.05 ÷ 3 | 0.691 |
 
 ## Acceptance target (from the proposal)
 
@@ -81,7 +81,7 @@ The seed-0 sweep of federated settings was scored on test data. It is explorator
 
 - [ ] Rounds-to-target threshold
 - [ ] Communication accounting boundary for the central-upload comparison
-- [ ] Fine-tuning settings (grid running)
+- [x] Fine-tuning settings: 5 epochs, learning rate ÷ 3 (26 Nov)
 - [ ] Whether to extend the federated learning-rate grid above 0.05
 - [ ] Supervisor: simulator in place of TensorFlow Federated
 - [ ] Per-class reporting and minimum test support per class

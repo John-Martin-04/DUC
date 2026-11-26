@@ -4,6 +4,8 @@ Newest first. One row per decision: what was decided, why, and where it shows in
 
 | Date | Decision | Reason | Evidence |
 |---|---|---|---|
+| 26 Nov 2026 | Per-home fine-tuning after FedAvg: 5 epochs, learning rate divided by 3 | 5 epochs beat 1 (0.691 against 0.682 and 0.679); dividing by 1 or 3 ties (0.691 both), so the earlier setting stays | `tune_finetune.sh`, RESULTS.md V-ft |
+| 26 Nov 2026 | Report federated + fine-tuning as a system alongside plain FedAvg | On validation it meets the acceptance target (above local and central) and ties the fine-tuned baseline without pooling data | RESULTS.md V-ft |
 | 26 Nov 2026 | Run RQ2 levels that need synthetic clients (IID, Dirichlet, unequal volumes) in a new learning simulator; run client counts, participation and dropout on the harness | The harness has one gateway per real home and builds windows from continuous event streams, so mixed or label-selected clients break its windows. The proposal itself pairs a learning simulator with the MQTT harness | This doc set |
 | 26 Nov 2026 | Build the simulator from the project's own model, training step and FedAvg, not TensorFlow Federated | Same logic as the harness by design; no second FedAvg implementation to reconcile; avoids TFF version pins. **Supervisor to confirm** | — |
 | 26 Nov 2026 | Simulator keeps its own copy of the training step until the final RQ1 test run; shared module afterwards | Avoids touching the harness right before the test run | — |

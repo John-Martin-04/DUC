@@ -20,14 +20,14 @@ Milestones from the project plan's seminar dates. Tick items as they finish; mov
 - [x] First run with one home on a Raspberry Pi 5
 - [x] Pi fixes, repository clean-up
 - [x] Progress deck for 27 November
-- [ ] Fine-tuning grid on validation (`tune_finetune.sh`)
-- [ ] Commit these docs
+- [x] Fine-tuning grid on validation → 5 epochs, learning rate ÷ 3; meets the acceptance target on validation
+- [x] Commit these docs
 
 ## Week of 30 November
 
 - [ ] Rounds-to-target script from existing logs; fix the threshold
 - [ ] Speed-ups: thread limit per gateway; skip replay when stores match
-- [ ] Test-run script: each system once at its selected setting, five seeds, fine-tuning included if selected
+- [ ] Test-run script: each system once at its selected setting, five seeds, federated + fine-tuning included
 - [ ] Final RQ1 test run, commit tagged
 - [ ] Simulator, step 1: household split; equivalence check against the harness (five seeds, within 0.005)
 - [ ] Pinned root `requirements.txt`; commit hash in every results folder
