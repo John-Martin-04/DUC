@@ -44,3 +44,6 @@ audit/mappings/sensor_inventory_latest.csv
 /run_console.txt
 /tmux_out.txt
 /trace.txt
+
+harnessv2/bundles/
+harnessv2/scenarios/tune_*.json
