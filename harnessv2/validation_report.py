@@ -29,14 +29,15 @@ def cell(per_seed: pd.Series) -> dict:
                 seeds=len(per_seed))
 
 
-def federated(prefix: str) -> dict:
-    """Final-model validation macro-F1 of the runs results/harness/<prefix>_s<seed>/."""
+def federated(prefix: str, last_round: int = 61) -> dict:
+    """Validation macro-F1 of the runs results/harness/<prefix>_s<seed>/ at their last round:
+    61 = the final shared model, 62 = after per-home fine-tuning."""
     vals = []
     for f in sorted(RESULTS.glob(f"harness/{prefix}_s*/metrics.csv")):
         if not re.fullmatch(rf"{re.escape(prefix)}_s\d+", f.parent.name):
             continue
         m = pd.read_csv(f)
-        if m["round"].max() < 61:          # not finished: the final model is scored as round 61
+        if m["round"].max() < last_round:  # not finished
             continue
         v = m.loc[m["round"] == m["round"].max(), "val_macro_f1"].dropna()
         if len(v):
@@ -86,7 +87,22 @@ def main() -> None:
     print("\nFederated batch size (lr 0.05, 5 local epochs, mu 0, default context): validation macro-F1\n")
     print(pd.DataFrame(brows).to_string(index=False))
     pd.DataFrame(braw).round(4).to_csv(OUT / "validation_batch.csv", index=False)
-    print(f"\nWritten to {OUT / 'validation_context.csv'} and {OUT / 'validation_batch.csv'}")
+
+    frows, fraw = [], []
+    ft = [("none (plain FedAvg)", "-", "tune_fed_lr0.05_ep5_mu0.0", 61)]
+    ft += [(f"{ep}", f"{div:g}", f"ft_ep{ep}_div{div}", 62) for ep in (1, 5) for div in (1, 3)]
+    for ep, div, prefix, last in ft:
+        c = federated(prefix, last)
+        frows.append({"fine-tune epochs": ep, "lr divided by": div, "validation": fmt(c)})
+        fraw.append({"epochs": ep, "lr_div": div, **c})
+    if any(r["seeds"] for r in fraw[1:]):
+        print("\nFederated + per-home fine-tuning (from the default FedAvg runs): validation macro-F1\n")
+        print(pd.DataFrame(frows).to_string(index=False))
+        pd.DataFrame(fraw).round(4).to_csv(OUT / "validation_finetune.csv", index=False)
+        print("For comparison: fine-tuned baseline (central model, then each home; lr 0.001, batch 64) "
+              f"{fmt(baseline('cap60_noother_ctx', 'finetune'))}, local {fmt(baseline('cap60_noother_ctx', 'local'))}")
+    print(f"\nWritten to {OUT}: validation_context.csv, validation_batch.csv"
+          + (", validation_finetune.csv" if any(r["seeds"] for r in fraw[1:]) else ""))
     print("Pick the highest mean per column; a gap smaller than the sd is a tie (keep the default).")
 
 
