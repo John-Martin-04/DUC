@@ -1,0 +1,60 @@
+# Results register
+
+Every number that is presented gets a row here first. **Split** says which data the score comes from; a test score chosen by looking at test data is marked exploratory. **Status**: *current* (use it), *reference* (default settings, before tuning), *exploratory* (not for claims), *superseded*.
+
+All macro-F1 values are the mean over homes, then over seeds.
+
+## Final test results
+
+None yet. The final RQ1 test run happens once, after every setting is fixed (PROTOCOL.md).
+
+## Validation results (used for selection)
+
+| ID | Result | Value | Seeds | Source | Status |
+|---|---|---|---|---|---|
+| V-tune-b | Baseline grid: best central (lr 0.001, batch 128) | 0.656 | 5 | `results/tuning/validation_summary.csv` | current |
+| V-tune-b | Baseline grid: best fine-tuned (lr 0.001, batch 64) | 0.693 | 5 | same | current |
+| V-tune-b | Baseline grid: best local (lr 0.001, batch 64) | 0.675 | 5 | same | current |
+| V-tune-f | Federated grid: best (lr 0.05, 5 epochs, mu 0) | 0.609 (0.6085) | 5 | same | current |
+| V-tune-f | Federated: mu 0.01 at the same setting | 0.608 | 5 | same | current |
+| V-tune-f | Federated: lr 0.01 or 1 epoch | 0.508 to 0.589 | 5 | same | current |
+| V-ctx | Context 5 min: federated / local / central / fine-tuned | 0.593 / 0.669 / 0.628 / 0.686 | 5 | `results/tuning/validation_context.csv` | current |
+| V-ctx | Context 15 min: same order | 0.601 / 0.673 / 0.655 / 0.691 | 5 | same | current |
+| V-ctx | Context 5 + 15 min (default): same order | 0.609 / 0.675 / 0.656 / 0.693 | 5 | same | current |
+| V-bs | Federated batch 32 / 64 / 128 | 0.610 / 0.609 / 0.609 | 5 | `results/tuning/validation_batch.csv` | current |
+| V-ft | Federated + fine-tuning grid | **[running]** | 5 | `results/tuning/validation_finetune.csv` | — |
+
+Standard deviations across seeds for V-ctx and V-bs: 0.001 to 0.008 (see the CSV files).
+
+## Test results so far (default settings, before the protocol)
+
+Useful as reference and for the progress seminars. Not the final results.
+
+| ID | Result | Value | Seeds | Source | Status |
+|---|---|---|---|---|---|
+| T-base | Original input: local / central / fine-tuned | 0.541 / 0.490 / 0.558 | 5 | `results/baselines/cap60_noother/` | reference |
+| T-base | Default context: local / central / fine-tuned | 0.649 / 0.647 / 0.678 | 5 | `results/baselines/cap60_noother_ctx/` | reference |
+| T-base | Context 5 min: same order | 0.635 / 0.611 / 0.662 | 5 | `results/baselines/cap60_noother_ctx5/` | reference |
+| T-base | Context 15 min: same order | 0.643 / 0.644 / 0.677 | 5 | `results/baselines/cap60_noother_ctx15/` | reference |
+| T-base | Full dataset: same order | 0.547 / 0.489 / 0.563 | 5 | `results/baselines/full_noother/` | reference |
+| T-base | "Other" kept: same order | 0.489 / 0.441 / 0.504 | 5 | `results/baselines/cap60_other/` | reference |
+| T-fed | FedAvg, default context, 60 rounds | 0.602 (range 0.599 to 0.604) | 5 | `results/harness/all28_ctx_s0..s4` | reference |
+| T-fed | FedAvg, default context, 150 rounds | 0.608 | **[check]** | `results/harness/` | reference |
+| T-fed | FedAvg, 5-min / 15-min context | 0.587 / 0.597 | 5 | `results/harness/all28_ctx5_*`, `all28_ctx15_*` | reference |
+| T-fed | FedAvg, original input | 0.475 | **[check: 1 or 5]** | `results/harness/` | reference |
+| T-fed | FedProx mu 0.1, original input | 0.467 | 1 (seed 0) | `results/harness/` | exploratory |
+| T-ft | FedAvg + per-home fine-tuning, default context | 0.676 | 1 (seed 0) | `results/harness/` | exploratory |
+| T-sweep | Seed-0 sweep: class weighting / mu 0.01 / 10 epochs / 1 epoch / lr 0.01 | 0.602 / 0.601 / 0.596 / 0.574 / 0.572 (default 0.600) | 1 | `results/harness/sweep_*` | exploratory (test-based) |
+
+## System results
+
+| ID | Result | Value | Source | Status |
+|---|---|---|---|---|
+| P-1 | Raspberry Pi 5 pilot, 26 Nov: updates received | 5/5 in all 20 rounds (csh101 on the Pi, 4 homes on the laptop) | `results/harness/pilot_pi5_20261126` | current |
+| P-1 | Model payload per round, 5 homes | 0.49 MB | same | current |
+| P-1 | Model payload, whole run: down / up / scores | ≈5.1 MB (21 × 49 KB to 5 homes) / 4.86 MB / 0.03 MB; ≈10 MB in total | `traffic_summary.md` | current |
+| P-1 | Raw events replayed for the same 5 homes | ≈227 MB | replay logs | current |
+| P-1 | Final macro-F1 (test), pilot: 5 homes, original input, 20 rounds, still rising | 0.446 | same | exploratory |
+| P-1 | Pi verification | 20,316 rows identical, 0 duplicates, 0 late | `pi_run.sh` output | current |
+| R-time | Harness run time per 60-round run: batch 128 / 64 / 32 | ≈5.5 / 8 / 12 minutes | `results/run_configs/validation_20261126_174539` | current |
+| R-time | Replay and check, 28 homes | ≈10 to 12 minutes per dataset | same | current |

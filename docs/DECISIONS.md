@@ -1,0 +1,27 @@
+# Decision log
+
+Newest first. One row per decision: what was decided, why, and where it shows in the repo. Dates marked "week of" are approximate.
+
+| Date | Decision | Reason | Evidence |
+|---|---|---|---|
+| 26 Nov 2026 | Run RQ2 levels that need synthetic clients (IID, Dirichlet, unequal volumes) in a new learning simulator; run client counts, participation and dropout on the harness | The harness has one gateway per real home and builds windows from continuous event streams, so mixed or label-selected clients break its windows. The proposal itself pairs a learning simulator with the MQTT harness | This doc set |
+| 26 Nov 2026 | Build the simulator from the project's own model, training step and FedAvg, not TensorFlow Federated | Same logic as the harness by design; no second FedAvg implementation to reconcile; avoids TFF version pins. **Supervisor to confirm** | — |
+| 26 Nov 2026 | Simulator keeps its own copy of the training step until the final RQ1 test run; shared module afterwards | Avoids touching the harness right before the test run | — |
+| 26 Nov 2026 | Simulator trusted only if its five-seed mean is within 0.005 of the harness on `all28_ctx` | 0.005 is the seed-to-seed spread of the default runs (0.599 to 0.604) | — |
+| 26 Nov 2026 | Synthetic clients built from training windows only; scored on their own held-out windows and on the 28 homes' test sets | No leakage across the time split; keeps RQ2 comparable with RQ1 | — |
+| 26 Nov 2026 | Validate per-home fine-tuning settings (epochs 1 or 5 × learning rate divided by 1 or 3), resuming the finished FedAvg runs | Fine-tuning is the likely route to the acceptance target, and its settings were never chosen on validation | `tune_finetune.sh`, 03f89cd |
+| 26 Nov 2026 | Keep the default context (5 + 15 minutes) for all systems | Best for federated (0.609 against 0.601 and 0.593); tied-best for local, central, fine-tuned | `tonight_validation.sh`, d5738f5; RESULTS.md V-ctx |
+| 26 Nov 2026 | Keep federated batch 128 | Batch 32, 64, 128 tie (0.610, 0.609, 0.609); 128 is fastest (about 5.5 against 12 minutes per run) | RESULTS.md V-bs |
+| 26 Nov 2026 | Stop tracking generated tuning scenarios; ignore Pi bundles | Outputs, not source | a35debb |
+| 26 Nov 2026 | Find Mosquitto in `/usr/sbin`; check the federation broker is reachable before a split run | Raspberry Pi OS users don't have `/usr/sbin` on PATH; fail fast instead of hanging | ac052dc |
+| 26 Nov 2026 | First run with one home on a Raspberry Pi 5 | Real-device check of the harness | RESULTS.md P-1 |
+| 26 Nov 2026 | Restrict the baseline selection glob to the context dataset | A one-seed check on another dataset leaked into the baseline table | 7d5cf13 |
+| 19 Nov 2026 | Settings per system fixed from the validation grids (see PROTOCOL.md) | Selection on validation only | `results/tuning/best.json` |
+| 18 Nov 2026 | Choose settings on validation scores only; test reported once | The first federated sweep compared settings on test scores, which makes test results optimistic | Validation columns in `baselines.py`, `gateway.py`, `coordinator.py`; `tune_baselines.sh`, `tune_fed.sh`, `select_best.py` |
+| 18 Nov 2026 | Raise the replay rate to 10,000 events per second per home | Replays dominated run time | 3d2bb1e |
+| Week of 16 Nov | Run script: error trap, resume from a previous run, brokers always restarted; brokers stopped by config path | A run stopped silently; leftover brokers blocked the next run | `run_from_scratch.sh`, `brokers.py` |
+| Week of 9 Nov | Add 5- and 15-minute context features | Local macro-F1 rose from 0.541 to 0.649 | `windows.py` |
+| Week of 9 Nov | Per-home fine-tuning after FedAvg as an optional final step | Personalisation for heterogeneous homes | `add_personalisation.py`, `gateway.py` |
+| Week of 2 Nov | Use the MQTT harness as the execution environment, with the project's own sample-weighted FedAvg | Real message traffic and a path to real devices; TFF only simulates in one process | `harnessv2/`, `aggregation.py` |
+| Week of 2 Nov | Keep 28 of 30 CASAS homes; 60-day cap; exclude "other" in the default dataset; 10 classes | Feasibility audit **[check: exact reasons per home]** | `audit/reports/` |
+| 23 Oct 2026 | Project 2, federated learning for smart-home IoT; the course covers RQ1 and RQ2 of the thesis proposal | Course scope; the rest stays for the thesis | Project plan |
