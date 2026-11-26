@@ -17,7 +17,7 @@ OUT = RESULTS / "tuning"
 
 def baseline_rows() -> list[dict]:
     rows = []
-    for f in RESULTS.glob("baselines/*_lr*_bs*/results.csv"):
+    for f in RESULTS.glob("baselines/cap60_noother_ctx_lr*_bs*/results.csv"):
         cfg = f.parent.name.split("_lr", 1)[1]              # e.g. 0.001_bs128
         d = pd.read_csv(f)
         if "val_macro_f1" not in d:
