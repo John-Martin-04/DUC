@@ -93,8 +93,18 @@ def wait_port(host: str, port: int, timeout: float = 10) -> bool:
     return False
 
 
+def mosquitto_bin() -> str | None:
+    """The mosquitto binary. Debian and Raspberry Pi OS install it in /usr/sbin,
+    which is not on a normal user's PATH (only root's), so look there too."""
+    for cand in (shutil.which("mosquitto"), "/usr/sbin/mosquitto", "/usr/local/sbin/mosquitto"):
+        if cand and os.access(cand, os.X_OK):
+            return cand
+    return None
+
+
 def start(homes: list[str], which: tuple[str, ...]) -> None:
-    if not shutil.which("mosquitto"):
+    binary = mosquitto_bin()
+    if not binary:
         sys.exit("mosquitto not found. Install it: sudo apt install -y mosquitto")
     stop()
     H.BROKER_DIR.mkdir(parents=True, exist_ok=True)
@@ -116,7 +126,7 @@ def start(homes: list[str], which: tuple[str, ...]) -> None:
         conf = H.BROKER_DIR / f"{name}.conf"
         conf.write_text(CONF.format(port=port, host=host, dir=H.BROKER_DIR, name=name,
                                     user=getpass.getuser()))
-        subprocess.run(["mosquitto", "-c", str(conf), "-d"], check=True, stderr=subprocess.DEVNULL)
+        subprocess.run([binary, "-c", str(conf), "-d"], check=True, stderr=subprocess.DEVNULL)
         if not wait_port("127.0.0.1" if host == "0.0.0.0" else host, port):
             sys.exit(f"{name} broker did not start; see {H.BROKER_DIR}/{name}.log")
         print(f"{name} broker on {host}:{port} ({len(users[name])} accounts)")

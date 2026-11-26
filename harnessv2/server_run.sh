@@ -7,6 +7,17 @@ cd "$(dirname "$0")"
 DATA="$1"; SCENARIO="$2"; shift 2
 LOCAL="$*"
 export TF_CPP_MIN_LOG_LEVEL=2
+python - <<'PY'
+import socket, sys
+import hconfig as H
+host, port = H.addr(H.FED_BROKER)
+with socket.socket() as s:
+    s.settimeout(3)
+    if s.connect_ex((host, port)) != 0:
+        sys.exit(f"Federation broker at {host}:{port} is not reachable. Is pi_run.sh running on the Pi, "
+                 "and does harnessv2/duc.env point at the Pi (run pi_bundle.py)?")
+print(f"Federation broker at {host}:{port} is reachable")
+PY
 RUN=$(python -c "import json,sys,pathlib; p=pathlib.Path(sys.argv[1]); print(json.loads(p.read_text()).get('name', p.stem))" "$SCENARIO")
 PIDS=""
 trap 'kill $PIDS 2>/dev/null || true; wait 2>/dev/null || true; [ -n "$LOCAL" ] && python brokers.py stop' EXIT

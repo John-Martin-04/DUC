@@ -46,7 +46,7 @@ DUC_FED_BIND=127.0.0.1
 DUC_SECRET=duc-
 ```
 
-On a single machine these are the defaults. For a Raspberry Pi, use the Pi's address for the home broker, and the same `DUC_SECRET` on every machine.
+On a single machine these are the defaults. For a run with one home on a Raspberry Pi, don't edit this file by hand: `harnessv2/pi_bundle.py` writes it. The Pi then runs that home and the federation broker, and the laptop's `DUC_FED_BROKER` points at the Pi. See "A home on a Raspberry Pi" in `harnessv2/README.md`. Delete `duc.env` afterwards to run everything locally again.
 
 **Raw data: `audit/data/raw/uci/`.** This is the UCI release (dataset 506), with one folder per home. The pipeline needs the annotated event files, `csh*.ann.txt`, one per home (30 files). Get the archive from https://archive.ics.uci.edu/dataset/506, and extract only those files:
 

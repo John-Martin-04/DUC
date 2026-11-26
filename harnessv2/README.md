@@ -133,7 +133,10 @@ Notes
 - The bundle holds one home's data, the shared label map, that home's rows of the sensor inventory, and the code the gateway needs. It holds no other home's data.
 - Passwords are a shared secret plus the user name, sent unencrypted: fine on your own network, not on a public one. TLS is not set up.
 - `duc.env` and `bundles/` must stay out of Git.
-- Tested here with the Pi side run from an unpacked bundle on a network address; not tested on a real Pi. TensorFlow 2.14 on the Pi is the step most likely to need attention.
+- Tested here with the Pi side run from an unpacked bundle on a network address; not yet tested on a real Pi. TensorFlow 2.14.1, NumPy 1.25.2, pandas, pyarrow and paho-mqtt all have 64-bit ARM (aarch64) wheels for Python 3.11.
+- Needs 64-bit Raspberry Pi OS. If the OS ships a Python newer than 3.11, `pi_setup.sh` lets uv download 3.11.
+- Mosquitto installs to `/usr/sbin`, which is not on a normal user's PATH; `brokers.py` looks there itself.
+- `server_run.sh` stops at once if the Pi's federation broker can't be reached.
 
 ## How it behaves
 
