@@ -21,7 +21,9 @@ OUT = RESULTS / "tuning"
 LEVELS = [("100% participation, 0% dropout (reference)", "ft_ep5_div3"),
           ("50% participation", "pilot_part50"),
           ("20% dropout (20 s deadline)", "pilot_drop20"),
-          ("40% dropout (20 s deadline)", "pilot_drop40")]
+          ("40% dropout (20 s deadline)", "pilot_drop40"),
+          ("60% dropout (20 s deadline)", "pilot_drop60"),
+          ("80% dropout (20 s deadline)", "pilot_drop80")]
 
 
 def runs(prefix: str) -> list[Path]:
