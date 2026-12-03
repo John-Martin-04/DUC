@@ -48,6 +48,22 @@ Standard deviations across seeds: V-ctx and V-bs 0.001 to 0.008; V-ft 0.001 to 0
 
 On validation, federated + fine-tuning (0.691) is 1.8 points above local (0.673) and 3.5 points above central (0.656), so it meets the acceptance target; it ties the fine-tuned baseline (0.6925), which needs pooled data. The test run gives the final numbers.
 
+## RQ2 pilots (validation)
+
+Persistent non-participation, 3 Dec 2026 (`tonight_rq2_holdout.sh`): 3, 7 or 14 homes never train but receive, score and fine-tune the shared model. Nested held-out sets drawn once (seed 2027), in `results/tuning/holdout_sets.json`. Values for 3 / 7 / 14 held out; "training" = the same homes in `ft_ep5_div3` (all 28 train), same seed.
+
+| ID | Result | Value | Seeds | Source | Status |
+|---|---|---|---|---|---|
+| V-hold | Held-out homes, shared model they never trained (round 61) | 0.519 / 0.539 / 0.528 | 5 | `results/tuning/holdout_summary.csv` | current |
+| V-hold | Same homes when they train (round 61) | 0.598 / 0.606 / 0.601 | 5 | same | current |
+| V-hold | Held-out homes after fine-tuning on their whole training period (round 62) | 0.666 / 0.680 / 0.663 | 5 | same | current |
+| V-hold | Same homes when they train, after fine-tuning (round 62) | 0.677 / 0.695 / 0.687 | 5 | same | current |
+| V-hold | Paired by seed, never trained minus training: shared / fine-tuned | −0.079 / −0.068 / −0.073; −0.012 / −0.015 / −0.024 | 5 | `results/run_configs/rq2_holdout_20261203_225317/holdout_report.txt` | current |
+| V-hold | Held-out homes, fine-tuned minus their local models | +0.007 / −0.031 / −0.017 | 5 | same | current |
+| V-hold | Training homes, fine-tuned, minus the same homes with all 28 training | −0.002 / −0.005 / −0.004 | 5 | same | current |
+
+The 7-home set includes three homes with strong local models (csh107, csh128, csh130), where FedAvg + fine-tuning already trails local when they train; that explains most of its −0.031 against local.
+
 ## Test results so far (default settings, before the protocol)
 
 Useful as reference and for the progress seminars. Not the final results.
