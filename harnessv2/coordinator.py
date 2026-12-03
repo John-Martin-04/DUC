@@ -14,6 +14,10 @@ Consistency rules
 Every online gateway also reports the global model's score on its own test
 windows each round, so results are per home without any data leaving it.
 
+Held-out homes (scenario "holdout": a list of homes) run a gateway, receive and score the
+global model every round and take part in the final scoring and fine-tuning, but are never
+selected to train: they stand for homes that join after the federation has trained.
+
 Writes results/harness/<run>/: rounds.csv, metrics.csv, checkpoint.npz, state.json
 
 Usage (from DUC/harness)
@@ -40,7 +44,7 @@ from common import build_model, set_seed
 
 DEFAULTS = {"rounds": 20, "fraction": 1.0, "local_epochs": 1, "batch_size": 128, "client_lr": 0.05,
             "deadline_s": 120, "min_clients": 2, "max_retries": 2, "dropout_p": 0.0, "seed": 0, "mu": 0.0, "class_weight": False,
-            "homes": None, "personalise_epochs": 0, "personalise_div": 3.0}
+            "homes": None, "holdout": None, "personalise_epochs": 0, "personalise_div": 3.0}
 
 
 def main() -> None:
@@ -54,6 +58,9 @@ def main() -> None:
     sc = {**DEFAULTS, **json.loads(args.scenario.read_text())}
     schema = json.loads((args.dataset / "schema.json").read_text())
     homes = sc["homes"] or schema["homes"]
+    holdout = set(sc["holdout"] or [])
+    if holdout - set(homes):
+        raise SystemExit(f"holdout homes not in this run: {sorted(holdout - set(homes))}")
     run = sc.get("name", args.scenario.stem)
     out = H.RESULTS_DIR / run
     out.mkdir(parents=True, exist_ok=True)
@@ -171,8 +178,9 @@ def main() -> None:
         for attempt in range(sc["max_retries"] + 1):
             t0 = time.time()
             avail = sorted(online & set(homes))
-            k = max(sc["min_clients"], round(sc["fraction"] * len(avail)))
-            selected = sorted(rng.sample(avail, min(k, len(avail))))
+            pool = [h for h in avail if h not in holdout]     # held-out homes are scored, never trained
+            k = max(sc["min_clients"], round(sc["fraction"] * len(pool)))
+            selected = sorted(rng.sample(pool, min(k, len(pool))))
             down = publish(rnd, attempt, "train", selected)
             updates, metrics, up_bytes, ignored = collect(
                 rnd, attempt, selected, set(avail), t0 + sc["deadline_s"])

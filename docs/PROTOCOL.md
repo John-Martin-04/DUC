@@ -80,13 +80,14 @@ One-factor comparisons around the selected configuration, not the full Cartesian
 | Data volume | Balanced, unequal |
 | Participation | 50%, 100% |
 | Dropout | 0%, 20%, 40% |
+| Persistent non-participation | 0, 3, 7, 14 of 28 homes never train; they are scored with the shared model (no labels) and after fine-tuning |
 | Network | Normal; constrained (1 Mbit/s, 100 ms) |
 
 ## Exploratory results
 
 The seed-0 sweep of federated settings was scored on test data. It is exploratory: it informed which settings the validation grid searched, and is not used for selection. This is disclosed in the method.
 
-The baselines' test scores at the default settings (learning rate 0.001, batch 128) were also seen before this protocol (RESULTS.md, T-base). Those are now the selected settings for all three baselines: the tie rule chose batch 128 mechanically from validation scores, but the settings' test scores were not unseen. This is disclosed in the method.
+The baselines' test scores at the default settings (learning rate 0.001, batch 128) were also seen before this protocol (RESULTS.md, T-base). Those are now the selected settings for all three baselines: the tie rule chose batch 128 mechanically from validation scores, but the settings' test scores were not unseen. The same holds for FedAvg at the selected settings (T-fed, five seeds) and for FedAvg + fine-tuning at seed 0 (T-ft). The test run reproduced all of these. This is disclosed in the method.
 
 ## Open before the freeze
 

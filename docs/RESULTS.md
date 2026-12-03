@@ -6,7 +6,24 @@ All macro-F1 values are the mean over homes, then over seeds.
 
 ## Final test results
 
-None yet. The final RQ1 test run happens once, after every setting is fixed: `rq1_test_run.sh` from the tag `rq1-test` (PROTOCOL.md, Test run). Its report is `results/test_run/report.txt`.
+RQ1 test run, 3 Dec 2026: `rq1_test_run.sh` from the tag `rq1-test` (commit a739fdc), seeds 0 to 4, every system retrained at the selected settings. The settings check passed (every home trained in every round), and every system's validation score reproduced its tuning score within 0.001. Report: `results/test_run/report.txt`.
+
+| ID | Result | Value | Seeds | Source | Status |
+|---|---|---|---|---|---|
+| F-rq1 | Test macro-F1: local | 0.649 ± 0.003 | 5 | `results/test_run/rq1_test_summary.csv` | current |
+| F-rq1 | Test macro-F1: central | 0.647 ± 0.003 | 5 | same | current |
+| F-rq1 | Test macro-F1: central + fine-tuning | 0.678 ± 0.005 | 5 | same | current |
+| F-rq1 | Test macro-F1: FedAvg | 0.602 ± 0.002 | 5 | same | current |
+| F-rq1 | Test macro-F1: FedAvg + fine-tuning | 0.673 ± 0.002 | 5 | same | current |
+| F-rq1 | Paired by seed, FedAvg + fine-tuning minus local / central / central + fine-tuning | +0.024 ± 0.004 (5 of 5 seeds above) / +0.026 ± 0.004 (5 of 5) / −0.006 ± 0.004 (0 of 5) | 5 | `results/test_run/rq1_test_paired.csv` | current |
+| F-rq1 | Paired by seed, FedAvg minus local / central | −0.047 ± 0.003 / −0.045 ± 0.003 (0 of 5 each) | 5 | same | current |
+| F-rq1 | Acceptance target (above local, at most 5 points below central) | FedAvg + fine-tuning: met. FedAvg: missed (below local) | 5 | `results/test_run/report.txt` | current |
+| F-rq1 | Per home, FedAvg + fine-tuning against local (tie rule) | 12 gain, 10 tie, 6 loss; median gain +0.006; above local in 17 of 28 homes | 5 | `results/test_run/rq1_test_perhome.csv` | current |
+| F-rq1 | Worst home | csh111 for every system, 0.329 to 0.368 | 5 | same | current |
+| F-rq1 | Accuracy: local / central / central + fine-tuning / FedAvg / FedAvg + fine-tuning | 0.769 / 0.745 / 0.779 / 0.685 / 0.777 | 5 | `results/test_run/rq1_test_summary.csv` | current |
+| F-rq1-x | Per home, not in the protocol: mean gain over local without csh104 (+0.276 alone) | +0.014; 95% bootstrap interval over homes +0.005 to +0.048 with csh104, +0.001 to +0.029 without; Wilcoxon signed-rank over 28 homes p = 0.10 | 5 | computed from `rq1_test_perhome.csv` | exploratory |
+
+The seed standard deviations measure training randomness only; the spread over homes is much larger. These test scores match those seen before the protocol (T-base; T-fed; T-ft for seed 0), as PROTOCOL.md discloses.
 
 ## Validation results (used for selection)
 
