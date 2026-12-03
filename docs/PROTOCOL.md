@@ -12,8 +12,8 @@
 
 - **Primary**: macro-F1 per home, then the mean over homes. Also the worst home.
 - **Secondary**: accuracy; per-class recall and per-class test support **[to add]**.
-- **Efficiency**: rounds and elapsed time to a common validation target. Target: **[open; for example 0.58 validation macro-F1, fixed before the test run]**.
-- **Communication**: uplink and downlink payload bytes from the recorder; protocol bytes from the broker counters, reported separately. Compared with a one-time central upload under the same accounting boundary **[boundary to define]**. Federated learning is not assumed to use fewer bytes.
+- **Efficiency (convergence)**: rounds until the 3-round trailing moving average of mean validation macro-F1 reaches 95% of the run's own final score (round 61, the final shared model), minus 1, since round r scores the model after r − 1 training rounds. Also the elapsed time and model bytes up to that round. A share of each run's own final rather than a common absolute target, because RQ2 levels differ in home sets and ceilings. A run whose last 10 rounds average more than 0.005 above the 10 before is flagged as still rising. Measured on validation only. Fixed 3 Dec 2026, before the test run (`harnessv2/convergence_comm_report.py`).
+- **Communication**: federated = model payload bytes down (to every online home) and up (updates received) in training rounds 1 to 60, as counted by the coordinator (`rounds.csv`), in total and up to the convergence round. Score messages and MQTT/TCP overhead are not counted (broker counters, if reported, are reported separately); delivering the final model adds one download per home. Central = one upload of the same homes' training and validation windows, as float32 model inputs plus a 2-byte label, and as the compressed parquet share. Federated learning is not assumed to use fewer bytes. Fixed 3 Dec 2026.
 
 ## Seeds and reporting
 
@@ -25,7 +25,7 @@
 
 - Settings are chosen on **validation scores only**: the highest mean validation macro-F1 over five seeds.
 - A gap smaller than the standard deviation across seeds is a tie, and a tie keeps the default.
-- The test set is used once, after every setting is fixed. Only the test-run script prints test scores. The commit it runs from is tagged.
+- The test set is used once, after every setting is fixed. Only the test-run script prints test scores. The commit it runs from is tagged (see Test run).
 
 ## Tuning budgets
 
@@ -44,11 +44,20 @@ The budgets are not identical: the federated system searched more settings. This
 | System | Setting | Validation macro-F1 |
 |---|---|---|
 | Central | Learning rate 0.001, batch 128 | 0.656 |
-| Fine-tuned | Learning rate 0.001, batch 64 | 0.693 |
-| Local | Learning rate 0.001, batch 64 | 0.675 |
+| Fine-tuned | Learning rate 0.001, batch 128 | 0.6925 |
+| Local | Learning rate 0.001, batch 128 | 0.673 |
 | Federated (FedAvg) | Client learning rate 0.05, 5 local epochs, mu 0, batch 128 | 0.609 |
 | Context, all systems | 5 + 15 minutes (default) | — |
 | Federated + fine-tuning | FedAvg as above, then 5 epochs per home at learning rate 0.05 ÷ 3 | 0.691 |
+
+Local and fine-tuned: batch 64 scored 0.6750 ± 0.0039 and 0.6930 ± 0.0029, batch 128 scored 0.6730 ± 0.0025 and 0.6925 ± 0.0045. Both gaps are smaller than the seed standard deviation, so the selection rule keeps the default batch 128 (3 Dec 2026; this table listed the raw best, batch 64, before).
+
+## Test run (RQ1)
+
+- `rq1_test_run.sh`, run once from the commit tagged `rq1-test`. It stops before any training if HEAD is not tagged or tracked files have uncommitted changes.
+- Five systems: local, central, central + fine-tuning, FedAvg, FedAvg + fine-tuning, at the selected settings above. Seeds 0 to 4. Every system is retrained with the same seeds as in tuning; the tuning runs' results are not reused.
+- Before any test score, the report checks that each federated run used the declared settings, and compares each system's validation score with its tuning score (a difference above 0.01 is reported with the results).
+- Reported: mean ± sd over seeds, median and worst home, paired differences by seed, the per-home distribution (gain, tie or loss against local by the tie rule), and the acceptance target. Outputs in `results/test_run/`.
 
 ## Acceptance target (from the proposal)
 
@@ -77,11 +86,13 @@ One-factor comparisons around the selected configuration, not the full Cartesian
 
 The seed-0 sweep of federated settings was scored on test data. It is exploratory: it informed which settings the validation grid searched, and is not used for selection. This is disclosed in the method.
 
+The baselines' test scores at the default settings (learning rate 0.001, batch 128) were also seen before this protocol (RESULTS.md, T-base). Those are now the selected settings for all three baselines: the tie rule chose batch 128 mechanically from validation scores, but the settings' test scores were not unseen. This is disclosed in the method.
+
 ## Open before the freeze
 
-- [ ] Rounds-to-target threshold
-- [ ] Communication accounting boundary for the central-upload comparison
+- [x] Rounds-to-target threshold: 95% of the run's own final validation score, 3-round moving average (3 Dec)
+- [x] Communication accounting boundary for the central-upload comparison (3 Dec)
 - [x] Fine-tuning settings: 5 epochs, learning rate ÷ 3 (26 Nov)
-- [ ] Whether to extend the federated learning-rate grid above 0.05
+- [x] Whether to extend the federated learning-rate grid above 0.05: lr 0.1 checked on validation; 0.05 kept under the selection rule
 - [ ] Supervisor: simulator in place of TensorFlow Federated
 - [ ] Per-class reporting and minimum test support per class

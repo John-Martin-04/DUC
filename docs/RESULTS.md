@@ -6,15 +6,16 @@ All macro-F1 values are the mean over homes, then over seeds.
 
 ## Final test results
 
-None yet. The final RQ1 test run happens once, after every setting is fixed (PROTOCOL.md).
+None yet. The final RQ1 test run happens once, after every setting is fixed: `rq1_test_run.sh` from the tag `rq1-test` (PROTOCOL.md, Test run). Its report is `results/test_run/report.txt`.
 
 ## Validation results (used for selection)
 
 | ID | Result | Value | Seeds | Source | Status |
 |---|---|---|---|---|---|
 | V-tune-b | Baseline grid: best central (lr 0.001, batch 128) | 0.656 | 5 | `results/tuning/validation_summary.csv` | current |
-| V-tune-b | Baseline grid: best fine-tuned (lr 0.001, batch 64) | 0.693 | 5 | same | current |
-| V-tune-b | Baseline grid: best local (lr 0.001, batch 64) | 0.675 | 5 | same | current |
+| V-tune-b | Baseline grid: fine-tuned, selected (lr 0.001, batch 128; tie with batch 64, default kept) | 0.6925 | 5 | same | current |
+| V-tune-b | Baseline grid: local, selected (lr 0.001, batch 128; tie with batch 64, default kept) | 0.673 | 5 | same | current |
+| V-tune-b | Baseline grid: raw best fine-tuned / local (lr 0.001, batch 64), not selected | 0.693 / 0.675 | 5 | same | current |
 | V-tune-f | Federated grid: best (lr 0.05, 5 epochs, mu 0) | 0.609 (0.6085) | 5 | same | current |
 | V-tune-f | Federated: mu 0.01 at the same setting | 0.608 | 5 | same | current |
 | V-tune-f | Federated: lr 0.01 or 1 epoch | 0.508 to 0.589 | 5 | same | current |
@@ -28,7 +29,7 @@ None yet. The final RQ1 test run happens once, after every setting is fixed (PRO
 
 Standard deviations across seeds: V-ctx and V-bs 0.001 to 0.008; V-ft 0.001 to 0.003 (see the CSV files).
 
-On validation, federated + fine-tuning (0.691) is 1.6 points above local (0.675) and 3.5 points above central (0.656), so it meets the acceptance target; it ties the fine-tuned baseline (0.693), which needs pooled data. The test run gives the final numbers.
+On validation, federated + fine-tuning (0.691) is 1.8 points above local (0.673) and 3.5 points above central (0.656), so it meets the acceptance target; it ties the fine-tuned baseline (0.6925), which needs pooled data. The test run gives the final numbers.
 
 ## Test results so far (default settings, before the protocol)
 
