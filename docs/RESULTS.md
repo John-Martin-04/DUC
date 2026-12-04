@@ -64,6 +64,18 @@ Persistent non-participation, 3 Dec 2026 (`tonight_rq2_holdout.sh`): 3, 7 or 14 
 
 The 7-home set includes three homes with strong local models (csh107, csh128, csh130), where FedAvg + fine-tuning already trails local when they train; that explains most of its −0.031 against local.
 
+New-resident curve, 4 Dec 2026 (`pipelinev2/new_resident_curve.py`): the held-out homes keep only their first 1, 3, 7 or 14 labelled days; local trains on them from scratch, "new home" fine-tunes the shared model they never trained. Values for the 14-home set; the 0-day point matches round 61 above.
+
+| ID | Result | Value | Seeds | Source | Status |
+|---|---|---|---|---|---|
+| V-newres | Local: 1 / 3 / 7 / 14 days | 0.274 / 0.460 / 0.571 / 0.632 | 5 | `results/tuning/new_resident_curve.csv` | current |
+| V-newres | New home (fine-tuned, never trained it): 0 / 1 / 3 / 7 / 14 days | 0.528 / 0.568 / 0.595 / 0.624 / 0.649 | 5 | same | current |
+| V-newres | Optimistic (same homes helped train the shared model): 0 / 1 / 3 / 7 / 14 days | 0.601 / 0.628 / 0.645 / 0.660 / 0.674 | 5 | same, from `labels_curve.csv` | current |
+| V-newres | Full training period, local / new home | 0.681 / 0.663 | 5 | `holdout_summary.csv` | current |
+| V-newres | 3- and 7-home sets, 1 day: local / new home | 0.245 / 0.568; 0.267 / 0.588 | 5 | `new_resident_curve.csv` | current |
+
+A new home gains most in its first days: +0.29 at one day, +0.05 at a week, +0.02 at two weeks; with the full period (about six weeks) local is ahead. The earlier labelled-days curve overstated the fine-tuned line by 0.025 to 0.073.
+
 ## Test results so far (default settings, before the protocol)
 
 Useful as reference and for the progress seminars. Not the final results.
