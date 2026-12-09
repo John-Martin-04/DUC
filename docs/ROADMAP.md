@@ -29,7 +29,7 @@ Milestones from the project plan's seminar dates. Tick items as they finish; mov
 - [ ] Speed-ups: thread limit per gateway; skip replay when stores match
 - [ ] Test-run script: each system once at its selected setting, five seeds, federated + fine-tuning included
 - [ ] Final RQ1 test run, commit tagged
-- [ ] Simulator, step 1: household split; equivalence check against the harness (five seeds, within 0.005)
+- [ ] Simulator, step 1: household split; equivalence check against the harness (five seeds, within 0.005). Built 10 Dec (`sim_check.sh`); check to run
 - [ ] Pinned root `requirements.txt`; commit hash in every results folder
 - [ ] Supervisor answers: simulator in place of TFF; Pi scope
 

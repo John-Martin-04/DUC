@@ -1,6 +1,6 @@
 # Architecture
 
-DUC trains an activity-recognition model across smart homes without moving raw sensor data. It has one data pipeline and two execution environments: the **harness**, which runs federated learning as real MQTT traffic between processes (and devices), and the **simulator** (planned), which runs the same learning in one process for experiments the harness cannot express.
+DUC trains an activity-recognition model across smart homes without moving raw sensor data. It has one data pipeline and two execution environments: the **harness**, which runs federated learning as real MQTT traffic between processes (and devices), and the **simulator**, which runs the same learning in one process for experiments the harness cannot express.
 
 ## 1. Data pipeline
 
@@ -99,15 +99,15 @@ Only model weights, sample counts and scores cross the federation broker. Events
 - **One machine** (default): every broker and gateway on the laptop (WSL).
 - **One home on a Raspberry Pi 5**: `pi_bundle.py` packs one home's code and data and writes `duc.env`. The Pi runs that home and the federation broker (`pi_setup.sh`, `pi_run.sh`); the laptop runs the coordinator, recorder and other homes (`server_run.sh`), connecting out to the Pi. Delete `harnessv2/duc.env` afterwards. First run: 26 November 2026, 5 homes (see RESULTS.md).
 
-## 4. Simulator (planned)
+## 4. Simulator
 
 One Python process that reads the same processed dataset, builds clients, trains them with the same model, training step and FedAvg as the harness, and writes the same output files into `results/sim/<run>/`, so the selection and report scripts work on both.
 
 - **Client builder**: one client per home (reproduces the harness), IID (windows pooled and dealt at random), Dirichlet label skew (α = 1.0, 0.1), unequal volumes, any client count. Synthetic clients use the homes' training windows only; each home's test windows stay untouched.
-- **Scoring**: each client's own held-out windows, and the 28 homes' test sets (comparable with RQ1).
+- **Scoring**: every round, the shared model on each real home's validation and test windows, as the harness does; household runs also fine-tune per home (round 62). Synthetic clients get no fine-tuning.
 - **Communication**: payload bytes computed from model size, clients and rounds; never presented as measured traffic.
 - **Trust**: before use, harness and simulator run `all28_ctx` with five seeds; mean macro-F1 must agree within 0.005. Repeated whenever the training code changes.
-- Until the final RQ1 test run is done, the simulator keeps its own copy of the training step; afterwards both import one shared module.
+- The simulator keeps its own copy of the training step through the RQ2 main runs, so the harness stays untouched (DECISIONS.md, 9 Dec). Code: `simulator/sim.py`; check: `sim_check.sh` and `simulator/sim_check.py`.
 
 ## 5. Orchestration and analysis scripts
 

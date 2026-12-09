@@ -67,6 +67,7 @@ Fixed before test evaluation: a positive macro-F1 improvement over local-only tr
 
 - **Harness**: RQ1 results, measured communication, the Raspberry Pi, the constrained-network test, and RQ2 levels it can express (client counts via `homes`, participation via `fraction`, dropout via `dropout_p`).
 - **Simulator**: RQ2 levels that need synthetic clients (IID, Dirichlet α = 1.0 and 0.1, unequal volumes). Used only after it matches the harness on `all28_ctx` within 0.005 mean macro-F1 over five seeds.
+- Synthetic clients come from the 28 homes' training windows only: 28 clients; IID; Dirichlet label skew (α = 1.0, 0.1); unequal volumes (sizes from Dirichlet(0.5), at least 100 windows each). The final shared model is scored on every real home; synthetic clients get no fine-tuning.
 - Every reported number states which environment produced it.
 
 ## RQ2 design
@@ -82,6 +83,8 @@ One-factor comparisons around the selected configuration, not the full Cartesian
 | Dropout | 0%, 20%, 40% |
 | Persistent non-participation | 0, 3, 7, 14 of 28 homes never train; they are scored with the shared model (no labels) and after fine-tuning |
 | Network | Normal; constrained (1 Mbit/s, 100 ms) |
+
+RQ2 main runs report test macro-F1, mean over homes and five seeds, like RQ1: nothing is selected in RQ2, so each level is scored once. The pilots are validation (9 Dec).
 
 ## Exploratory results
 
