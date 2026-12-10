@@ -10,11 +10,15 @@ Same data, model, training step and FedAvg as the harness, without brokers or ga
 
 Clients (--partition), always built from the 28 homes' training windows only; validation and test
 windows are never moved:
-  household   one client per home: reproduces the harness, used for the equivalence check
+  household   one client per home: reproduces the harness, used for the equivalence check;
+              --homes-from K trains only the K homes in results/tuning/client_subsets.json (as the
+              harness client-count runs) while every real home is still scored
   iid         all training windows pooled, shuffled and dealt into --clients equal parts
   dirichlet   label skew: each class's windows split across clients by Dirichlet(--alpha) shares
   unequal     IID labels, client sizes drawn from Dirichlet(0.5), each at least --min-size windows
 The partition is drawn with --partition-seed (default: the run seed), so seeds vary it too.
+Synthetic clients always share out all 28 homes' training windows, so --clients changes how many
+clients split the same data, not how much data there is.
 
 Scoring, as in the harness: every round the global model is scored on each real home's validation
 and test windows before training, so round r shows the model after r - 1 rounds and round
@@ -57,7 +61,7 @@ UNEQUAL_CONCENTRATION = 0.5
 
 # ---------------------------------------------------------------- clients
 def build_clients(train: dict[str, tuple[np.ndarray, np.ndarray]], partition: str, n_clients: int,
-                  alpha: float, min_size: int, seed: int) -> tuple[list[str], list[np.ndarray], np.ndarray, np.ndarray, np.ndarray]:
+                  alpha: float, min_size: int, seed: int, members: list[str] | None = None) -> tuple[list[str], list[np.ndarray], np.ndarray, np.ndarray, np.ndarray]:
     """Returns client names, each client's row indices into the pooled arrays, and the pooled X, y, home."""
     homes = list(train)
     x = np.concatenate([train[h][0] for h in homes])
@@ -65,7 +69,8 @@ def build_clients(train: dict[str, tuple[np.ndarray, np.ndarray]], partition: st
     home = np.concatenate([np.full(len(train[h][1]), h) for h in homes])
     if partition == "household":
         starts = np.cumsum([0] + [len(train[h][1]) for h in homes])
-        return homes, [np.arange(starts[i], starts[i + 1]) for i in range(len(homes))], x, y, home
+        keep = [i for i, h in enumerate(homes) if not members or h in members]
+        return [homes[i] for i in keep], [np.arange(starts[i], starts[i + 1]) for i in keep], x, y, home
     rng = np.random.default_rng(seed)
     n = len(y)
     names = [f"c{i:02d}" for i in range(n_clients)]
@@ -109,6 +114,8 @@ def main() -> None:
     ap.add_argument("--data", required=True, type=Path)
     ap.add_argument("--partition", choices=PARTITIONS, default="household")
     ap.add_argument("--clients", type=int, default=28, help="number of synthetic clients (not for household)")
+    ap.add_argument("--homes-from", type=int, default=None,
+                    help="household only: train only this subset size from results/tuning/client_subsets.json")
     ap.add_argument("--alpha", type=float, default=1.0, help="Dirichlet concentration (dirichlet only)")
     ap.add_argument("--min-size", type=int, default=100, help="fewest windows per synthetic client")
     ap.add_argument("--seed", type=int, default=0)
@@ -130,8 +137,14 @@ def main() -> None:
     train = {h: split(h, "train") for h in homes}
     evals = {h: (split(h, "val"), split(h, "test")) for h in homes}
     pseed = args.seed if args.partition_seed is None else args.partition_seed
+    members = None
+    if args.homes_from:
+        if args.partition != "household":
+            raise SystemExit("--homes-from is for the household partition; use --clients for synthetic clients")
+        members = json.loads((S.RESULTS_DIR / "tuning" / "client_subsets.json").read_text())[str(args.homes_from)]
     tag = args.partition + (f"_a{args.alpha:g}" if args.partition == "dirichlet" else "") + \
-        ("" if args.partition == "household" or args.clients == 28 else f"_k{args.clients}")
+        ("" if args.partition == "household" or args.clients == 28 else f"_k{args.clients}") + \
+        (f"_k{args.homes_from}" if members else "")
     name = args.name or f"sim_{tag}_s{args.seed}"
     out = S.RESULTS_DIR / "sim" / name
     out.mkdir(parents=True, exist_ok=True)
@@ -139,11 +152,11 @@ def main() -> None:
         (out / f).unlink(missing_ok=True)
 
     names, parts, x_all, y_all, home_all = build_clients(train, args.partition, args.clients, args.alpha,
-                                                         args.min_size, pseed)
+                                                         args.min_size, pseed, members)
     describe_clients(names, parts, y_all, home_all, n_classes).to_csv(out / "clients.csv", index=False)
     personalise = args.personalise_epochs if args.partition == "household" else 0
     scenario = {"name": name, "environment": "simulator", "dataset": schema["name"], "partition": args.partition,
-                "clients": len(names), "alpha": args.alpha if args.partition == "dirichlet" else None,
+                "clients": len(names), "homes": members, "alpha": args.alpha if args.partition == "dirichlet" else None,
                 "min_size": args.min_size, "seed": args.seed, "partition_seed": pseed, "rounds": args.rounds,
                 "fraction": 1.0, "client_lr": args.client_lr, "local_epochs": args.local_epochs, "mu": args.mu,
                 "batch_size": args.batch_size, "dropout_p": 0.0, "class_weight": False,
@@ -230,7 +243,7 @@ def main() -> None:
     if personalise > 0:                             # household only: fine-tune per home, as gateway.py does
         rnd = args.rounds + 2
         x_tr_rows = dict(zip(names, parts))
-        for h in homes:
+        for h in names:                             # the homes that took part
             model.set_weights(weights)
             prox_mu.assign(0.0)
             p = x_tr_rows[h]

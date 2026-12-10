@@ -89,6 +89,21 @@ A new home gains most in its first days: +0.29 at one day, +0.05 at a week, +0.0
 
 Seed 0 matches the harness to four decimals; the small differences in other seeds and after fine-tuning are within seed noise.
 
+## Simulator pilot: data distribution (validation)
+
+10 Dec 2026, `sim_rq2_pilot.sh`: 28 clients built from the homes' training windows, five seeds per level, selected settings (60 rounds). The final shared model is scored on the 28 real homes; synthetic clients get no fine-tuning. Household = the equivalence-check runs.
+
+| ID | Result | Value | Seeds | Source | Status |
+|---|---|---|---|---|---|
+| V-simdist | Final shared model: household / IID / Dirichlet 1.0 / Dirichlet 0.1 / unequal volumes | 0.608 / 0.640 / 0.640 / 0.582 / 0.651 | 5 | `results/sim/pilot_report.txt` | current |
+| V-simdist | Seed sd of the same | 0.003 / 0.003 / 0.007 / 0.027 / 0.005 | 5 | same | current |
+| V-simdist | Worst home | 0.492 / 0.522 / 0.522 / 0.433 / 0.523 | 5 | same | current |
+| V-simdist | Rounds to 95% of final (still rising at round 60) | 14.2 (0 of 5) / 14.8 (1) / 16.0 (1) / 24.2 ± 8.6 (2) / 11.2 (0) | 5 | same | current |
+| V-simdist | Clients: largest class share, mean / classes per client | 0.29 / 0.22 / 0.36 / 0.69 / 0.22; 10 / 10 / 10 / 6 / 9.9 | 5 | same | current |
+| V-simdist | Household after fine-tuning | 0.689 | 5 | same | current |
+
+Synthetic clients mix all homes, so they vary label and quantity skew but remove the homes' own feature differences (layouts, routines); the household split keeps them. Dirichlet 0.1 is not converged at 60 rounds in 2 of 5 seeds, so its final and its round count are understated.
+
 ## Test results so far (default settings, before the protocol)
 
 Useful as reference and for the progress seminars. Not the final results.

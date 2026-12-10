@@ -35,7 +35,7 @@ Milestones from the project plan's seminar dates. Tick items as they finish; mov
 
 ## Week of 7 December
 
-- [ ] Simulator, step 2: synthetic clients (IID, Dirichlet α = 1.0 and 0.1, unequal volumes, client counts). Pilot script `sim_rq2_pilot.sh`, 10 Dec
+- [ ] Simulator, step 2: synthetic clients (IID, Dirichlet α = 1.0 and 0.1, unequal volumes, client counts). 60-round pilot done 10 Dec (`sim_rq2_pilot.sh`); full grid at 120 rounds, all client counts (`sim_rq2_grid.sh`)
 - [ ] RQ2 scenario list: one-factor comparisons; which run on the harness, which in the simulator
 - [ ] Harness: participation (`fraction` 0.5) and dropout (`dropout_p` 0.2, 0.4) pilot runs (already implemented)
 - [ ] Define the communication accounting boundary; central-upload size

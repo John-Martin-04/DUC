@@ -100,3 +100,4 @@ The baselines' test scores at the default settings (learning rate 0.001, batch 1
 - [x] Whether to extend the federated learning-rate grid above 0.05: lr 0.1 checked on validation; 0.05 kept under the selection rule
 - [ ] Supervisor: simulator in place of TensorFlow Federated
 - [ ] Per-class reporting and minimum test support per class
+- [ ] Rounds for the RQ2 main runs (60 or 120), from the simulator grid pilot
