@@ -29,13 +29,13 @@ Milestones from the project plan's seminar dates. Tick items as they finish; mov
 - [ ] Speed-ups: thread limit per gateway; skip replay when stores match
 - [ ] Test-run script: each system once at its selected setting, five seeds, federated + fine-tuning included
 - [ ] Final RQ1 test run, commit tagged
-- [ ] Simulator, step 1: household split; equivalence check against the harness (five seeds, within 0.005). Built 10 Dec (`sim_check.sh`); check to run
+- [x] Simulator, step 1: household split; equivalence check against the harness (five seeds, within 0.005). Passed 10 Dec: difference −0.0001
 - [ ] Pinned root `requirements.txt`; commit hash in every results folder
 - [ ] Supervisor answers: simulator in place of TFF; Pi scope
 
 ## Week of 7 December
 
-- [ ] Simulator, step 2: synthetic clients (IID, Dirichlet α = 1.0 and 0.1, unequal volumes, client counts)
+- [ ] Simulator, step 2: synthetic clients (IID, Dirichlet α = 1.0 and 0.1, unequal volumes, client counts). Pilot script `sim_rq2_pilot.sh`, 10 Dec
 - [ ] RQ2 scenario list: one-factor comparisons; which run on the harness, which in the simulator
 - [ ] Harness: participation (`fraction` 0.5) and dropout (`dropout_p` 0.2, 0.4) pilot runs (already implemented)
 - [ ] Define the communication accounting boundary; central-upload size

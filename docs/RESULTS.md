@@ -76,6 +76,19 @@ New-resident curve, 4 Dec 2026 (`pipelinev2/new_resident_curve.py`): the held-ou
 
 A new home gains most in its first days: +0.29 at one day, +0.05 at a week, +0.02 at two weeks; with the full period (about six weeks) local is ahead. The earlier labelled-days curve overstated the fine-tuned line by 0.025 to 0.073.
 
+## Simulator equivalence check (validation)
+
+10 Dec 2026, `sim_check.sh`: the simulator's household split (one client per home) against the harness runs `ft_ep5_div3`, same settings, five seeds. The simulator may be used for RQ2 (PROTOCOL.md: within 0.005).
+
+| ID | Result | Value | Seeds | Source | Status |
+|---|---|---|---|---|---|
+| V-sim | Final shared model: harness / simulator | 0.6085 / 0.6084 (difference −0.0001) | 5 | `results/sim/check.txt` | current |
+| V-sim | After fine-tuning: harness / simulator | 0.6910 / 0.6890 (difference −0.0020) | 5 | same | current |
+| V-sim | Largest gap between the mean learning curves, any round | 0.0014 | 5 | same | current |
+| V-sim | Run time per simulator run (60 rounds, 28 clients, one process) | about 11.5 minutes | 5 | `results/sim_check_console.txt` | current |
+
+Seed 0 matches the harness to four decimals; the small differences in other seeds and after fine-tuning are within seed noise.
+
 ## Test results so far (default settings, before the protocol)
 
 Useful as reference and for the progress seminars. Not the final results.
