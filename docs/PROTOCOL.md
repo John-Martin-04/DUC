@@ -1,6 +1,6 @@
 # Evaluation protocol
 
-**Status: draft.** To be frozen on 16 December 2026 and signed off by the supervisor. After the freeze, changes go into DECISIONS.md with a reason, and earlier results stay as they were.
+**Status: frozen 13 December 2026**, before any RQ2 test score was printed or read (planned for 16 December; brought forward so the simulator main runs could start). Supervisor sign-off is not required. After the freeze, changes go into DECISIONS.md with a reason, and earlier results stay as they were. A detail fixed after the freeze but before the RQ2 test report (see Open items) cannot depend on a test score, because none is printed until every RQ2 main run has finished.
 
 ## Data
 
@@ -11,9 +11,9 @@
 ## Metrics
 
 - **Primary**: macro-F1 per home, then the mean over homes. Also the worst home.
-- **Secondary**: accuracy; per-class recall and per-class test support **[to add]**.
-- **Efficiency (convergence)**: rounds until the 3-round trailing moving average of mean validation macro-F1 reaches 95% of the run's own final score (round 61, the final shared model), minus 1, since round r scores the model after r − 1 training rounds. Also the elapsed time and model bytes up to that round. A share of each run's own final rather than a common absolute target, because RQ2 levels differ in home sets and ceilings. A run whose last 10 rounds average more than 0.005 above the 10 before is flagged as still rising. Measured on validation only. Fixed 3 Dec 2026, before the test run (`harnessv2/convergence_comm_report.py`).
-- **Communication**: federated = model payload bytes down (to every online home) and up (updates received) in training rounds 1 to 60, as counted by the coordinator (`rounds.csv`), in total and up to the convergence round. Score messages and MQTT/TCP overhead are not counted (broker counters, if reported, are reported separately); delivering the final model adds one download per home. Central = one upload of the same homes' training and validation windows, as float32 model inputs plus a 2-byte label, and as the compressed parquet share. Federated learning is not assumed to use fewer bytes. Fixed 3 Dec 2026.
+- **Secondary**: accuracy; per-class recall and F1 on test, pooled over homes, with each class's number of test windows (support) printed beside it. No class is dropped for low support. Computed after the RQ2 test report from saved outputs: the baselines' `per_class.csv`, and for federated runs the saved final shared model (`checkpoint.npz`) scored on test. Fine-tuned per-home models are not saved, so FedAvg + fine-tuning has no per-class breakdown; this is stated with the results.
+- **Efficiency (convergence)**: rounds until the 3-round trailing moving average of mean validation macro-F1 reaches 95% of the run's own final score (the final shared model: round 61 in 60-round runs, round 121 in the 120-round RQ2 main runs), minus 1, since round r scores the model after r − 1 training rounds. Also the elapsed time and model bytes up to that round. A share of each run's own final rather than a common absolute target, because RQ2 levels differ in home sets and ceilings. A run whose last 10 rounds average more than 0.005 above the 10 before is flagged as still rising. Measured on validation only, in the RQ2 main runs too: test gives the final score, validation the learning curve. Fixed 3 Dec 2026, before the test run (`harnessv2/convergence_comm_report.py`).
+- **Communication**: federated = model payload bytes down (to every online home) and up (updates received) in training rounds 1 to 60 (1 to 120 in the RQ2 main runs), as counted by the coordinator (`rounds.csv`), in total and up to the convergence round. Score messages and MQTT/TCP overhead are not counted (broker counters, if reported, are reported separately); delivering the final model adds one download per home. Central = one upload of the same homes' training and validation windows, as float32 model inputs plus a 2-byte label, and as the compressed parquet share. Federated learning is not assumed to use fewer bytes. Fixed 3 Dec 2026.
 
 ## Seeds and reporting
 
@@ -63,6 +63,8 @@ Local and fine-tuned: batch 64 scored 0.6750 ± 0.0039 and 0.6930 ± 0.0029, bat
 
 Fixed before test evaluation: a positive macro-F1 improvement over local-only training, and no more than a 5-percentage-point gap to centralised training. An engineering target, not statistical proof; missing it is still a result.
 
+Outcome (RQ1 test run, 3 Dec): met by FedAvg + fine-tuning, missed by plain FedAvg (below local). RQ1 is answered for the personalised system; plain FedAvg is reported as the reason personalisation is needed.
+
 ## Environments
 
 - **Harness**: RQ1 results, measured communication, the Raspberry Pi, the constrained-network test, and RQ2 levels it can express (client counts via `homes`, participation via `fraction`, dropout via `dropout_p`).
@@ -76,15 +78,34 @@ One-factor comparisons around the selected configuration, not the full Cartesian
 
 | Factor | Levels |
 |---|---|
-| Clients | 5, 10, 20 |
+| Clients | 5, 10, 20 (28 = reference) |
+| Local epochs | 1 (5 = reference) |
 | Data distribution | IID, natural household split, Dirichlet α = 1.0 and 0.1 |
 | Data volume | Balanced, unequal |
 | Participation | 50%, 100% |
-| Dropout | 0%, 20%, 40% |
+| Dropout | 0%, 20%, 40%; 60% and 80% added after the pilot showed no effect at 40% |
 | Persistent non-participation | 0, 3, 7, 14 of 28 homes never train; they are scored with the shared model (no labels) and after fine-tuning |
 | Network | Normal; constrained (1 Mbit/s, 100 ms) |
 
 RQ2 main runs report test macro-F1, mean over homes and five seeds, like RQ1: nothing is selected in RQ2, so each level is scored once. The pilots are validation (9 Dec).
+
+## RQ2 main runs (frozen 13 Dec)
+
+All at the selected settings, seeds 0 to 4, **120 rounds**. The shared model at round 61 (the 60-round view) is reported alongside; convergence and bytes are counted over rounds 1 to 120. Every run is made from the commit tagged `rq2-test`; the scripts stop before any training if HEAD is not that commit or tracked files have uncommitted changes. The pilot folders also hold test columns (`sim_grid_*`, `pilot_*`, `rq2_clients*`); they are never read.
+
+**Simulator** (`PREFIX=rq2_sim bash sim_rq2_grid.sh`): the 100-run grid of the pilot, every split (household, IID, Dirichlet 1.0 and 0.1, unequal volumes) × 28, 20, 10 and 5 clients, named `rq2_sim_<split>_k<K>_s<seed>`. Household with fewer than 28 clients trains the nested home subsets (seed 2026) and is also scored on its own homes and after their fine-tuning; synthetic clients get no fine-tuning. Five runs at a time share the CPU, so simulator run times are not results.
+
+**Harness** (script and design shown before it is written; harness and simulator runs never at the same time, because harness timing is a result):
+- All 28 homes (the reference), with fine-tuning at the end.
+- Clients: 5, 10, 20 homes, the nested subsets (seed 2026), each trained and scored on its own homes and also scored as part of the all-28 reference.
+- Local epochs: 1.
+- Participation: 50% per round.
+- Dropout: 20%, 40%, 60%, 80%, with a 20 s round deadline as in the pilots (time under dropout mostly measures this deadline).
+- Persistent non-participation: 3, 7, 14 homes held out (seed 2027), scored with the shared model and after fine-tuning; the new-resident curve (1, 3, 7, 14 labelled days, local against fine-tuned) for the same sets.
+- Constrained network: all 28 homes, 1 Mbit/s and 100 ms delay on the federation broker's port (`tc netem`), default 120 s deadline so no update is lost; the result is time per round and time to 95%.
+- Raspberry Pi: one home on a Pi 5 in a 28-home run, as a feasibility check (system result, not an RQ2 level).
+
+**RQ2 test report**: one read-only script, run once after every main run has finished; until then no script prints an RQ2 test score (the progress script `simulator/grid_status.py` prints rounds and times only). Before any test score it checks that each main run's validation score reproduces its pilot (a difference above 0.001 is reported). Reported per level: test macro-F1 mean ± sd over seeds (shared model; household and real-home levels also after fine-tuning), worst home, paired difference by seed against the reference (household 28 clients in the simulator, all 28 homes on the harness), rounds and time to 95% on validation, and bytes. A gap smaller than the seed standard deviation is reported as no difference.
 
 ## Exploratory results
 
@@ -92,12 +113,14 @@ The seed-0 sweep of federated settings was scored on test data. It is explorator
 
 The baselines' test scores at the default settings (learning rate 0.001, batch 128) were also seen before this protocol (RESULTS.md, T-base). Those are now the selected settings for all three baselines: the tie rule chose batch 128 mechanically from validation scores, but the settings' test scores were not unseen. The same holds for FedAvg at the selected settings (T-fed, five seeds) and for FedAvg + fine-tuning at seed 0 (T-ft). The test run reproduced all of these. This is disclosed in the method.
 
-## Open before the freeze
+## Open items
 
 - [x] Rounds-to-target threshold: 95% of the run's own final validation score, 3-round moving average (3 Dec)
 - [x] Communication accounting boundary for the central-upload comparison (3 Dec)
 - [x] Fine-tuning settings: 5 epochs, learning rate ÷ 3 (26 Nov)
 - [x] Whether to extend the federated learning-rate grid above 0.05: lr 0.1 checked on validation; 0.05 kept under the selection rule
-- [ ] Supervisor: simulator in place of TensorFlow Federated
-- [ ] Per-class reporting and minimum test support per class
-- [ ] Rounds for the RQ2 main runs (60 or 120), from the simulator grid pilot
+- [x] Supervisor: not required; the simulator stands in place of TensorFlow Federated (13 Dec)
+- [x] Per-class reporting: recall and F1 with support, no minimum, from saved outputs after the RQ2 test report (13 Dec)
+- [x] Rounds for the RQ2 main runs: 120, round 61 alongside, from the simulator grid (13 Dec)
+- [ ] Constrained network: one shared 1 Mbit/s link for all homes, or one per home. Fixed here before that run; it changes timing, not the learning
+- [ ] Harness RQ2 main-run script, a test mode for `new_resident_curve.py`, and the RQ2 test report: designs shown before code

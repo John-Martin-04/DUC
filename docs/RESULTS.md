@@ -25,6 +25,10 @@ RQ1 test run, 3 Dec 2026: `rq1_test_run.sh` from the tag `rq1-test` (commit a739
 
 The seed standard deviations measure training randomness only; the spread over homes is much larger. These test scores match those seen before the protocol (T-base; T-fed; T-ft for seed 0), as PROTOCOL.md discloses.
 
+## RQ2 main runs (test)
+
+Protocol frozen 13 Dec 2026 (PROTOCOL.md, RQ2 main runs). Runs from the commit tagged `rq2-test`: simulator `rq2_sim_*` (`PREFIX=rq2_sim bash sim_rq2_grid.sh`), then the harness. Rows are added from the RQ2 test report, run once after every main run has finished.
+
 ## Validation results (used for selection)
 
 | ID | Result | Value | Seeds | Source | Status |
@@ -43,6 +47,8 @@ The seed standard deviations measure training randomness only; the spread over h
 | V-ft | Federated + fine-tuning: 1 epoch, lr ÷1 / ÷3 | 0.682 / 0.679 | 5 | `results/tuning/validation_finetune.csv` | current |
 | V-ft | Federated + fine-tuning: 5 epochs, lr ÷1 / ÷3 (selected: ÷3, tie) | 0.691 / 0.691 | 5 | same | current |
 | V-ft | For comparison, same report: plain FedAvg / fine-tuned baseline / local | 0.609 / 0.693 / 0.675 | 5 | same | current |
+
+| V-floor | Floors without sensor features: majority class / most common activity for the hour of day, fitted per home | 0.046 / 0.204 | — (deterministic) | `pipelinev2/floor_baselines.py`, `results/baselines/floors_cap60_noother_ctx/` | current |
 
 Standard deviations across seeds: V-ctx and V-bs 0.001 to 0.008; V-ft 0.001 to 0.003 (see the CSV files).
 
@@ -76,6 +82,35 @@ New-resident curve, 4 Dec 2026 (`pipelinev2/new_resident_curve.py`): the held-ou
 
 A new home gains most in its first days: +0.29 at one day, +0.05 at a week, +0.02 at two weeks; with the full period (about six weeks) local is ahead. The earlier labelled-days curve overstated the fine-tuned line by 0.025 to 0.073.
 
+Availability (`tonight_rq2_pilot.sh`; 60% and 80% from `tonight_rq2_clients.sh`, part drop): all 28 homes, 60 rounds, fine-tuning at the end; dropout runs use a 20 s round deadline. Values for all 28 (`ft_ep5_div3`) / 50% participation / 20% / 40% / 60% / 80% dropout.
+
+| ID | Result | Value | Seeds | Source | Status |
+|---|---|---|---|---|---|
+| V-avail | Final shared model | 0.609 / 0.604 / 0.608 / 0.609 / 0.602 / 0.604 | 5 | `results/tuning/pilot_availability.csv`, `results/run_configs/rq2_pilot_*/pilot_report.txt`, `rq2_clients_*/pilot_report.txt` | current |
+| V-avail | After fine-tuning | 0.691 / 0.687 / 0.690 / 0.688 / 0.688 / 0.689 | 5 | same | current |
+| V-avail | Rounds to 95% | 13.8 / 13.4 / 14.4 / 14.6 / 14.6 / 19.2 | 5 | same | current |
+| V-avail | Time to 95% | 51 / 34 / 297 / 301 / 301 / 397 s | 5 | same | current |
+
+Dropout costs waiting time, not accuracy: a different set of homes misses each round, and each round waits up to the 20 s deadline for them.
+
+Communication, harness, all 28 homes, 60 rounds (`harnessv2/convergence_comm_report.py`):
+
+| ID | Result | Value | Seeds | Source | Status |
+|---|---|---|---|---|---|
+| V-comm | Model bytes per round, down and up | 4.7 MB | 5 | `results/tuning/communication.csv` | current |
+| V-comm | Model bytes, 60 rounds / up to 95% | 281 MB / 65 MB | 5 | same | current |
+| V-comm | One central upload of the same homes' training and validation windows: float32 / parquet | 89 MB / 8 MB | — | same | current |
+
+Client counts (`tonight_rq2_clients.sh`, part clients): 5, 10, 20 homes, nested subsets (seed 2026, `results/tuning/client_subsets.json`), 60 rounds, each federation trained and scored on its own homes. "All 28" = the same homes in the `ft_ep5_div3` runs. Values for 5 / 10 / 20 homes.
+
+| ID | Result | Value | Seeds | Source | Status |
+|---|---|---|---|---|---|
+| V-clients | Own federation: shared model → after fine-tuning | 0.648 → 0.701 / 0.604 → 0.658 / 0.604 → 0.679 | 5 | `results/tuning/pilot_clients.csv`, `rq2_clients_*/clients_report.txt` | current |
+| V-clients | Same homes when all 28 train: shared → fine-tuned | 0.617 → 0.698 / 0.602 → 0.667 / 0.610 → 0.686 | 5 | same | current |
+| V-clients | Rounds to 95%, own homes | 15.4 / 12.4 / 11.0 | 5 | same | current |
+
+The 5-home gain before fine-tuning rests on one draw of five homes; after fine-tuning every size is within about 1 point of all 28.
+
 ## Simulator equivalence check (validation)
 
 10 Dec 2026, `sim_check.sh`: the simulator's household split (one client per home) against the harness runs `ft_ep5_div3`, same settings, five seeds. The simulator may be used for RQ2 (PROTOCOL.md: within 0.005).
@@ -103,6 +138,25 @@ Seed 0 matches the harness to four decimals; the small differences in other seed
 | V-simdist | Household after fine-tuning | 0.689 | 5 | same | current |
 
 Synthetic clients mix all homes, so they vary label and quantity skew but remove the homes' own feature differences (layouts, routines); the household split keeps them. Dirichlet 0.1 is not converged at 60 rounds in 2 of 5 seeds, so its final and its round count are understated.
+
+## Simulator grid (validation)
+
+10 to 11 Dec 2026, `sim_rq2_grid.sh` (finished 11 Dec 01:20, 100 runs, none failed): every split × 28, 20, 10, 5 clients, 120 rounds, five seeds; round 61 is the 60-round model. Household with fewer than 28 clients trains the nested harness subsets. Final shared model scored on all 28 real homes; values for 28 / 20 / 10 / 5 clients.
+
+| ID | Result | Value | Seeds | Source | Status |
+|---|---|---|---|---|---|
+| V-simgrid | Household, 60 / 120 rounds | 0.608 / 0.593 / 0.569 / 0.540; 0.612 / 0.597 / 0.573 / 0.535 | 5 | `results/sim/grid_report.txt`, `results/sim/grid_summary.csv` | current |
+| V-simgrid | IID, 60 / 120 rounds | 0.640 / 0.645 / 0.653 / 0.660; 0.651 / 0.653 / 0.660 / 0.663 | 5 | same | current |
+| V-simgrid | Dirichlet 1.0, 60 / 120 rounds | 0.640 / 0.637 / 0.651 / 0.660; 0.653 / 0.647 / 0.656 / 0.660 | 5 | same | current |
+| V-simgrid | Dirichlet 0.1, 60 / 120 rounds (seed sd 0.015 to 0.033) | 0.582 / 0.586 / 0.573 / 0.551; 0.592 / 0.596 / 0.577 / 0.560 | 5 | same | current |
+| V-simgrid | Unequal volumes, 60 / 120 rounds | 0.651 / 0.656 / 0.659 / 0.659; 0.657 / 0.660 / 0.663 / 0.664 | 5 | same | current |
+| V-simgrid | Household, own homes only, 60 / 120 rounds / after fine-tuning at 120 | 0.608 / 0.604 / 0.600 / 0.647; 0.612 / 0.610 / 0.608 / 0.652; 0.693 / 0.684 / 0.660 / 0.704 | 5 | same | current |
+| V-simgrid | Rounds to 95%, 120-round horizon: household / IID / Dirichlet 1.0 / Dirichlet 0.1 / unequal | 17.0 / 12.0 / 10.8 / 6.8; 22.0 / 19.2 / 14.2 / 9.4; 25.6 / 21.2 / 14.6 / 9.4; 29.4 / 25.2 / 20.4 / 25.0; 14.0 / 11.2 / 7.8 / 6.4 | 5 | same | current |
+| V-simgrid | Still rising at the end (of 100 runs) | 9 at round 60, none at round 120 | 5 | same | current |
+| V-simgrid | Determinism: 60-round view of the 28-client runs against the earlier 60-round runs | largest difference 0.0000 (25 runs) | 5 | same | current |
+| V-sim2 | Second simulator check: household own homes at 60 rounds against the harness client-count pilot (V-clients), 5 / 10 / 20 homes | 0.647 / 0.600 / 0.604 against 0.648 / 0.604 / 0.604; within 0.004 | 5 | same | current |
+
+With fewer homes training, the all-28 household score includes homes that never trained, so it falls; on their own homes the smaller federations hold up. These pilots set 120 rounds for the RQ2 main runs (DECISIONS 13 Dec).
 
 ## Test results so far (default settings, before the protocol)
 

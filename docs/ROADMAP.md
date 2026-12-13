@@ -10,8 +10,8 @@ Milestones from the project plan's seminar dates. Tick items as they finish; mov
 | 19 Nov | Local-only and centralised baselines | Done |
 | 27 Nov | Baseline results; tuning budget declared | Done |
 | 4 Dec | FedAvg on household partitions; bytes per round | Done early |
-| 11 Dec | Pilot tuning; scenario settings drafted | Tuning done early; RQ2 scenarios open |
-| 16 Dec | Protocol frozen; first main-experiment runs | Next |
+| 11 Dec | Pilot tuning; scenario settings drafted | Done: RQ2 pilots and simulator grid on validation |
+| 16 Dec | Protocol frozen; first main-experiment runs | Frozen 13 Dec; simulator main runs started |
 | 14 Jan | Presentation: results for RQ1 and RQ2 | Planned |
 
 ## Week of 23 November
@@ -25,30 +25,32 @@ Milestones from the project plan's seminar dates. Tick items as they finish; mov
 
 ## Week of 30 November
 
-- [ ] Rounds-to-target script from existing logs; fix the threshold
+- [x] Rounds-to-target script from existing logs; fix the threshold
 - [ ] Speed-ups: thread limit per gateway; skip replay when stores match
-- [ ] Test-run script: each system once at its selected setting, five seeds, federated + fine-tuning included
-- [ ] Final RQ1 test run, commit tagged
+- [x] Test-run script: each system once at its selected setting, five seeds, federated + fine-tuning included
+- [x] Final RQ1 test run, commit tagged (`rq1-test`, 3 Dec)
 - [x] Simulator, step 1: household split; equivalence check against the harness (five seeds, within 0.005). Passed 10 Dec: difference −0.0001
 - [ ] Pinned root `requirements.txt`; commit hash in every results folder
-- [ ] Supervisor answers: simulator in place of TFF; Pi scope
+- [x] Supervisor answers: not required (13 Dec); simulator in place of TFF stands
 
 ## Week of 7 December
 
-- [ ] Simulator, step 2: synthetic clients (IID, Dirichlet α = 1.0 and 0.1, unequal volumes, client counts). 60-round pilot done 10 Dec (`sim_rq2_pilot.sh`); full grid at 120 rounds, all client counts (`sim_rq2_grid.sh`)
-- [ ] RQ2 scenario list: one-factor comparisons; which run on the harness, which in the simulator
-- [ ] Harness: participation (`fraction` 0.5) and dropout (`dropout_p` 0.2, 0.4) pilot runs (already implemented)
-- [ ] Define the communication accounting boundary; central-upload size
-- [ ] PROTOCOL.md completed
+- [x] Simulator, step 2: synthetic clients (IID, Dirichlet α = 1.0 and 0.1, unequal volumes, client counts). 60-round pilot done 10 Dec (`sim_rq2_pilot.sh`); full grid at 120 rounds, all client counts, done 11 Dec (`sim_rq2_grid.sh`)
+- [x] RQ2 scenario list: one-factor comparisons; which run on the harness, which in the simulator (PROTOCOL.md, RQ2 main runs)
+- [x] Harness: participation (`fraction` 0.5) and dropout (`dropout_p` 0.2, 0.4, then 0.6, 0.8) pilot runs
+- [x] Define the communication accounting boundary; central-upload size
+- [x] PROTOCOL.md completed
 
 ## 14 to 16 December
 
-- [ ] Protocol frozen and signed off
-- [ ] RQ2 grid scripted, ready to run unattended from 17 December
+- [x] Protocol frozen (13 Dec; sign-off not required)
+- [x] Simulator RQ2 grid scripted for the test runs (`PREFIX=rq2_sim`, tag `rq2-test`)
+- [ ] Harness RQ2 main-run script (design first)
 
 ## 17 December to 13 January
 
-- [ ] RQ2 main experiments (simulator and harness)
+- [ ] RQ2 main experiments: simulator (started 13 Dec), then harness
+- [ ] RQ2 test report, then per-class from saved models
 - [ ] Spot checks on the harness for a client count and a dropout level
 - [ ] Constrained network test: 1 Mbit/s, 100 ms
 - [ ] 28-home run with one home on the Pi
