@@ -154,6 +154,7 @@ Synthetic clients mix all homes, so they vary label and quantity skew but remove
 | V-simgrid | Rounds to 95%, 120-round horizon: household / IID / Dirichlet 1.0 / Dirichlet 0.1 / unequal | 17.0 / 12.0 / 10.8 / 6.8; 22.0 / 19.2 / 14.2 / 9.4; 25.6 / 21.2 / 14.6 / 9.4; 29.4 / 25.2 / 20.4 / 25.0; 14.0 / 11.2 / 7.8 / 6.4 | 5 | same | current |
 | V-simgrid | Still rising at the end (of 100 runs) | 9 at round 60, none at round 120 | 5 | same | current |
 | V-simgrid | Determinism: 60-round view of the 28-client runs against the earlier 60-round runs | largest difference 0.0000 (25 runs) | 5 | same | current |
+| V-repro-sim | RQ2 simulator main runs (`rq2_sim_*`, 13 Dec, from `rq2-test`) against their pilots (`sim_grid_*`): validation macro-F1 per home and round | 100 runs, same rows, largest difference 0.0000 | 5 | validation-only comparison run 14 Dec | current |
 | V-sim2 | Second simulator check: household own homes at 60 rounds against the harness client-count pilot (V-clients), 5 / 10 / 20 homes | 0.647 / 0.600 / 0.604 against 0.648 / 0.604 / 0.604; within 0.004 | 5 | same | current |
 
 With fewer homes training, the all-28 household score includes homes that never trained, so it falls; on their own homes the smaller federations hold up. These pilots set 120 rounds for the RQ2 main runs (DECISIONS 13 Dec).

@@ -45,11 +45,12 @@ Milestones from the project plan's seminar dates. Tick items as they finish; mov
 
 - [x] Protocol frozen (13 Dec; sign-off not required)
 - [x] Simulator RQ2 grid scripted for the test runs (`PREFIX=rq2_sim`, tag `rq2-test`)
-- [ ] Harness RQ2 main-run script (design first)
+- [x] Harness RQ2 main-run script (`rq2_harness_run.sh`, tag `rq2-test-harness`)
+- [ ] Constrained network and Pi parts of it
 
 ## 17 December to 13 January
 
-- [ ] RQ2 main experiments: simulator (started 13 Dec), then harness
+- [ ] RQ2 main experiments: simulator done 13 Dec (100 runs, reproduces the pilot on validation), then harness
 - [ ] RQ2 test report, then per-class from saved models
 - [ ] Spot checks on the harness for a client count and a dropout level
 - [ ] Constrained network test: 1 Mbit/s, 100 ms

@@ -12,9 +12,14 @@ so it is trained once per home, day count and seed. For comparison, the report a
 curve (shared model the same homes helped train) from results/tuning/labels_curve.csv, if present.
 
 Validation windows are the home's full validation period throughout; only training labels are limited.
-Scores validation only; test windows are not used.
+Default: scores validation only; test windows are not used.
 Writes results/tuning/new_resident_curve.csv after every block, so a stopped run keeps what it finished.
 Usage (from DUC/pipelinev2): python new_resident_curve.py --data ../data/processed/cap60_noother_ctx   # about 40 minutes
+
+RQ2 main run (--split test --prefix rq2test_holdout, called by rq2_harness_run.sh): the same curve from the
+120-round main runs, scored on each home's test windows. Training is unchanged (the local arm still stops
+early on validation loss). Writes results/rq2_test/new_resident_curve_test.csv and prints progress only:
+the RQ2 test report reads the scores.
 """
 from __future__ import annotations
 
@@ -35,8 +40,8 @@ RUNS = S.RESULTS_DIR / "harness"
 TUNING = S.RESULTS_DIR / "tuning"
 
 
-def load_global(k: int, seed: int) -> list[np.ndarray]:
-    with np.load(RUNS / f"rq2_holdout{k}_s{seed}" / "checkpoint.npz") as z:
+def load_global(k: int, seed: int, prefix: str = "rq2_holdout") -> list[np.ndarray]:
+    with np.load(RUNS / f"{prefix}{k}_s{seed}" / "checkpoint.npz") as z:
         return [z[f"w{i}"] for i in range(len(z.files))]
 
 
@@ -53,7 +58,10 @@ def main() -> None:
     ap.add_argument("--levels", nargs="+", type=int, default=[3, 7, 14])
     ap.add_argument("--days", nargs="+", type=int, default=[1, 3, 7, 14])
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2, 3, 4])
+    ap.add_argument("--split", choices=["val", "test"], default="val", help="windows to score (training is the same)")
+    ap.add_argument("--prefix", default="rq2_holdout", help="runs whose final shared models are loaded")
     args = ap.parse_args()
+    test = args.split == "test"
 
     import tensorflow as tf
     schema, data = load_dataset(args.data)
@@ -61,9 +69,12 @@ def main() -> None:
     held = {k: sets[str(k)] for k in args.levels}
     homes = sorted(set().union(*held.values()))
     n_classes = len(schema["classes"])
-    out = TUNING / "new_resident_curve.csv"
+    out = S.RESULTS_DIR / "rq2_test" / "new_resident_curve_test.csv" if test else TUNING / "new_resident_curve.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    col = f"{args.split}_macro_f1"
     train = {h: data[h][data[h]["split"] == "train"] for h in homes}
     val = {h: xy(data[h][data[h]["split"] == "val"], schema) for h in homes}
+    ev = {h: xy(data[h][data[h]["split"] == args.split], schema) for h in homes}   # the windows scored
     n_inputs = next(iter(val.values()))[0].shape[1]
     S.BATCH_SIZE = LOCAL_BATCH
     rows = []
@@ -73,28 +84,29 @@ def main() -> None:
 
     for seed in args.seeds:
         t0 = time.time()
-        shared = {k: load_global(k, seed) for k in args.levels}
+        shared = {k: load_global(k, seed, args.prefix) for k in args.levels}
         for k in args.levels:                         # N = 0: the shared model the home never trained
             for h in held[k]:
-                x_va, y_va = val[h]
-                if not len(y_va):
+                x_ev, y_ev = ev[h]
+                if not len(y_ev):
                     continue
                 m = build_model(n_inputs, n_classes)
                 m.set_weights(shared[k])
-                rows.append(dict(system="fine-tuned", holdout=k, days=0, seed=seed, home=h, n_train=0,
-                                 val_macro_f1=score(m, x_va, y_va)))
+                rows.append({"system": "fine-tuned", "holdout": k, "days": 0, "seed": seed, "home": h,
+                             "n_train": 0, col: score(m, x_ev, y_ev)})
         for n in args.days:
             for h in homes:
                 x_va, y_va = val[h]
+                x_ev, y_ev = ev[h]
                 x_tr, y_tr = xy(first_days(train[h], n), schema)
-                if not len(y_va) or not len(y_tr):
+                if not len(y_va) or not len(y_ev) or not len(y_tr):
                     continue
                 set_seed(seed)                        # local: as the local baseline
                 loc = build_model(n_inputs, n_classes)
                 compile_model(loc)
                 B.fit(loc, x_tr, y_tr, x_va, y_va, S.MAX_EPOCHS, 0)
-                rows.append(dict(system="local", holdout=0, days=n, seed=seed, home=h, n_train=len(y_tr),
-                                 val_macro_f1=score(loc, x_va, y_va)))
+                rows.append({"system": "local", "holdout": 0, "days": n, "seed": seed, "home": h,
+                             "n_train": len(y_tr), col: score(loc, x_ev, y_ev)})
                 for k in args.levels:                 # fine-tuned: as the gateways' personalisation step
                     if h not in held[k]:
                         continue
@@ -104,12 +116,15 @@ def main() -> None:
                     set_seed(seed + FT_ROUND)
                     ft.optimizer.learning_rate.assign(CLIENT_LR / FT_DIV)
                     ft.fit(x_tr, y_tr, epochs=FT_EPOCHS, batch_size=FED_BATCH, verbose=0)
-                    rows.append(dict(system="fine-tuned", holdout=k, days=n, seed=seed, home=h, n_train=len(y_tr),
-                                     val_macro_f1=score(ft, x_va, y_va)))
+                    rows.append({"system": "fine-tuned", "holdout": k, "days": n, "seed": seed, "home": h,
+                                 "n_train": len(y_tr), col: score(ft, x_ev, y_ev)})
             save()
             print(f"seed {seed}, {n} days done ({time.time() - t0:.0f} s so far)", flush=True)
         save()
 
+    if test:                                          # test scores are read only by the RQ2 test report
+        print(f"Written to {out} ({len(rows)} rows). Test scores are not printed.")
+        return
     res = pd.DataFrame(rows)
     opt = pd.DataFrame()
     if (TUNING / "labels_curve.csv").exists():

@@ -91,18 +91,18 @@ RQ2 main runs report test macro-F1, mean over homes and five seeds, like RQ1: no
 
 ## RQ2 main runs (frozen 13 Dec)
 
-All at the selected settings, seeds 0 to 4, **120 rounds**. The shared model at round 61 (the 60-round view) is reported alongside; convergence and bytes are counted over rounds 1 to 120. Every run is made from the commit tagged `rq2-test`; the scripts stop before any training if HEAD is not that commit or tracked files have uncommitted changes. The pilot folders also hold test columns (`sim_grid_*`, `pilot_*`, `rq2_clients*`); they are never read.
+All at the selected settings, seeds 0 to 4, **120 rounds**. The shared model at round 61 (the 60-round view) is reported alongside; convergence and bytes are counted over rounds 1 to 120. Simulator runs are made from the commit tagged `rq2-test` (497df19), harness runs from the commit tagged `rq2-test-harness`, which adds only the harness run script and a test mode for the new-resident curve. The scripts stop before any training if HEAD is not the tagged commit or tracked files have uncommitted changes. The pilot and tuning folders also hold test columns (`sim_grid_*`, `pilot_*`, `rq2_clients*`, `rq2_holdout*`, `tune_*`, `ft_*`); they are never read.
 
 **Simulator** (`PREFIX=rq2_sim bash sim_rq2_grid.sh`): the 100-run grid of the pilot, every split (household, IID, Dirichlet 1.0 and 0.1, unequal volumes) × 28, 20, 10 and 5 clients, named `rq2_sim_<split>_k<K>_s<seed>`. Household with fewer than 28 clients trains the nested home subsets (seed 2026) and is also scored on its own homes and after their fine-tuning; synthetic clients get no fine-tuning. Five runs at a time share the CPU, so simulator run times are not results.
 
-**Harness** (script and design shown before it is written; harness and simulator runs never at the same time, because harness timing is a result):
+**Harness** (`rq2_harness_run.sh`, runs named `rq2test_<level>_s<seed>`; harness and simulator runs never at the same time, because harness timing is a result):
 - All 28 homes (the reference), with fine-tuning at the end.
 - Clients: 5, 10, 20 homes, the nested subsets (seed 2026), each trained and scored on its own homes and also scored as part of the all-28 reference.
 - Local epochs: 1.
 - Participation: 50% per round.
 - Dropout: 20%, 40%, 60%, 80%, with a 20 s round deadline as in the pilots (time under dropout mostly measures this deadline).
-- Persistent non-participation: 3, 7, 14 homes held out (seed 2027), scored with the shared model and after fine-tuning; the new-resident curve (1, 3, 7, 14 labelled days, local against fine-tuned) for the same sets.
-- Constrained network: all 28 homes, 1 Mbit/s and 100 ms delay on the federation broker's port (`tc netem`), default 120 s deadline so no update is lost; the result is time per round and time to 95%.
+- Persistent non-participation: 3, 7, 14 homes held out (seed 2027), scored with the shared model and after fine-tuning; the new-resident curve (1, 3, 7, 14 labelled days, local against fine-tuned) for the same sets, from these runs' final shared models (`new_resident_curve.py --split test`).
+- Constrained network: all 28 homes, 1 Mbit/s and 100 ms delay on the federation broker's port (`tc netem`, which works in WSL), the 600 s round deadline of the other runs so no update is lost; the result is time per round and time to 95%.
 - Raspberry Pi: one home on a Pi 5 in a 28-home run, as a feasibility check (system result, not an RQ2 level).
 
 **RQ2 test report**: one read-only script, run once after every main run has finished; until then no script prints an RQ2 test score (the progress script `simulator/grid_status.py` prints rounds and times only). Before any test score it checks that each main run's validation score reproduces its pilot (a difference above 0.001 is reported). Reported per level: test macro-F1 mean ± sd over seeds (shared model; household and real-home levels also after fine-tuning), worst home, paired difference by seed against the reference (household 28 clients in the simulator, all 28 homes on the harness), rounds and time to 95% on validation, and bytes. A gap smaller than the seed standard deviation is reported as no difference.
@@ -123,4 +123,6 @@ The baselines' test scores at the default settings (learning rate 0.001, batch 1
 - [x] Per-class reporting: recall and F1 with support, no minimum, from saved outputs after the RQ2 test report (13 Dec)
 - [x] Rounds for the RQ2 main runs: 120, round 61 alongside, from the simulator grid (13 Dec)
 - [ ] Constrained network: one shared 1 Mbit/s link for all homes, or one per home. Fixed here before that run; it changes timing, not the learning
-- [ ] Harness RQ2 main-run script, a test mode for `new_resident_curve.py`, and the RQ2 test report: designs shown before code
+- [x] Harness RQ2 main-run script and a test mode for `new_resident_curve.py` (14 Dec); the constrained network and the Pi are added to it once fixed
+- [ ] Raspberry Pi: in the main runs or not
+- [ ] RQ2 test report: design shown before code
