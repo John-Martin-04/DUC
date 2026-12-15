@@ -78,11 +78,13 @@ ALL="$(homes_of "$DS")"
 cd "$ROOT/harnessv2"
 stop_gateways() { pkill -f gateway.py 2>/dev/null || true; sleep 3; }
 cleanup() {
+  pkill -f coordinator.py 2>/dev/null || true
   stop_gateways
   pkill -f recorder.py 2>/dev/null || true
   python brokers.py stop >/dev/null 2>&1 || true
 }
-trap cleanup EXIT
+on_exit() { trap '' INT TERM PIPE; cleanup; }   # after Ctrl+C too: finishes even if interrupted again
+trap on_exit EXIT
 
 # gateways HOMES...: gateways for exactly these homes, keeping their stores; replay only if they don't match.
 GW=""
@@ -190,7 +192,8 @@ run() {
     kill "$REC" 2>/dev/null || true
     wait "$REC" 2>/dev/null || true
     if [ "$RC" != 0 ] || ! done_run "$NAME"; then
-      echo "$NAME stopped before round $((ROUNDS + 2)) (exit $RC). Its log holds test scores, so look only at the error:"
+      echo "$NAME stopped before round $((ROUNDS + 2)) (exit $RC). After Ctrl+C that is expected: start again and it is"
+      echo "redone. Otherwise look only at the error, since its log holds test scores:"
       echo "  grep -n -i -A5 'error\|traceback' $LOGS/coord_$NAME.log"
       exit 1
     fi
