@@ -91,11 +91,17 @@ RQ2 main runs report test macro-F1, mean over homes and five seeds, like RQ1: no
 
 ## RQ2 main runs (frozen 13 Dec)
 
-All at the selected settings, seeds 0 to 4, **120 rounds**. The shared model at round 61 (the 60-round view) is reported alongside; convergence and bytes are counted over rounds 1 to 120. Simulator runs are made from the commit tagged `rq2-test` (497df19), harness runs from the commit tagged `rq2-test-harness`, which adds only the harness run script and a test mode for the new-resident curve. The scripts stop before any training if HEAD is not the tagged commit or tracked files have uncommitted changes. The pilot and tuning folders also hold test columns (`sim_grid_*`, `pilot_*`, `rq2_clients*`, `rq2_holdout*`, `tune_*`, `ft_*`); they are never read.
+All at the selected settings, seeds 0 to 4, **120 rounds**. The shared model at round 61 (the 60-round view) is reported alongside; convergence and bytes are counted over rounds 1 to 120. Simulator runs are made from the commit tagged `rq2-test` (497df19), harness runs from the commit tagged `rq2-test-harness-2`, which adds only the harness run script and a test mode for the new-resident curve (a first attempt from `rq2-test-harness` was discarded unread: DECISIONS 15 Dec). The scripts stop before any training if HEAD is not the tagged commit or tracked files have uncommitted changes. The pilot and tuning folders also hold test columns (`sim_grid_*`, `pilot_*`, `rq2_clients*`, `rq2_holdout*`, `tune_*`, `ft_*`); they are never read.
 
 **Simulator** (`PREFIX=rq2_sim bash sim_rq2_grid.sh`): the 100-run grid of the pilot, every split (household, IID, Dirichlet 1.0 and 0.1, unequal volumes) × 28, 20, 10 and 5 clients, named `rq2_sim_<split>_k<K>_s<seed>`. Household with fewer than 28 clients trains the nested home subsets (seed 2026) and is also scored on its own homes and after their fine-tuning; synthetic clients get no fine-tuning. Five runs at a time share the CPU, so simulator run times are not results.
 
-**Harness** (`rq2_harness_run.sh`, runs named `rq2test_<level>_s<seed>`; harness and simulator runs never at the same time, because harness timing is a result):
+**Harness** (`rq2_harness_run.sh`, runs named `rq2test_<level>_s<seed>`; harness and simulator runs never at the same time, because harness timing is a result). Rules for every harness main run, fixed 15 Dec before any RQ2 test score was read:
+- All on one machine configuration, written to `results/rq2_test/machine.txt` at each start.
+- Each time the gateways start, a 2-round warm-up run that is not counted comes before the first counted run, so no run pays TensorFlow's first-training set-up in its round 1.
+- A run with a training round longer than 10 × its median round + 60 s (the machine was paused, e.g. by sleep) is set aside in `results/rq2_test/excluded` and run again. The RQ2 test report checks every run against this rule.
+- The final and fine-tuned rounds must include every home of the run; otherwise the script stops.
+
+Levels:
 - All 28 homes (the reference), with fine-tuning at the end.
 - Clients: 5, 10, 20 homes, the nested subsets (seed 2026), each trained and scored on its own homes and also scored as part of the all-28 reference.
 - Local epochs: 1.

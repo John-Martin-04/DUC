@@ -15,11 +15,18 @@
 #   drop     20%, 40%, 60%, 80% dropout, 20 s round deadline as in the pilots   20 runs, about 15 hours
 # The constrained network and the Raspberry Pi are added once their setup is fixed (PROTOCOL.md, Open items).
 #
-# Made from the commit tagged rq2-test-harness: the first step stops before any training if HEAD is not that
+# Made from the commit tagged rq2-test-harness-2: the first step stops before any training if HEAD is not that
 # commit or tracked files have uncommitted changes. It also stops if a simulator run is going (harness timing
 # is a result) or a network slowdown (netem) is left on loopback. Finished runs are skipped, so it can be
 # stopped and started again; an unfinished run starts again from round 1. The console shows progress only.
 # The logs in results/rq2_test/logs hold test scores: they are read only by the RQ2 test report.
+#
+# Every time the gateways start, a 2-round warm-up run (not counted, deleted afterwards) runs before the first
+# counted run, so no run pays TensorFlow's first-training set-up in its round 1. After each run, a check that
+# reads only round numbers, home names and times: a training round longer than 10 x the run's median round + 60 s means
+# the machine was paused (sleep); the run is moved to results/rq2_test/excluded and run again, once. If the
+# final or fine-tuned round lacks a home, the script stops. Its settings and the machine are written to
+# results/rq2_test/machine.txt.
 #   bash rq2_harness_run.sh                          # every part above, in this order (about 22 hours)
 #   PARTS="ref clients epochs part" bash rq2_harness_run.sh
 set -Eeuo pipefail
@@ -28,7 +35,7 @@ DS="$ROOT/data/processed/cap60_noother_ctx"
 RES="$ROOT/results/harness"
 OUT="$ROOT/results/rq2_test"
 LOGS="$OUT/logs"
-TAG=rq2-test-harness
+TAG=rq2-test-harness-2
 PREFIX=rq2test
 ROUNDS=120
 PARTS="${PARTS:-ref clients epochs part holdout curve drop}"
@@ -43,6 +50,9 @@ done
 echo "=== RQ2 main runs on the harness (test)  $(date '+%F %T')"
 echo "parts: $PARTS"
 python "$ROOT/simulator/tag_check.py" "$TAG" || { echo "Stopped before any run. Fix the FAIL lines and start again."; exit 1; }
+{ echo "$(date '+%F %T')  parts: $PARTS"
+  echo "cpu: $(lscpu 2>/dev/null | sed -n 's/^Model name: *//p' | head -n 1); cores visible to WSL: $(nproc)"
+  echo "memory: $(free -g | awk '/^Mem:/ {print $2 " GB"}')"; } | tee -a "$OUT/machine.txt"
 
 guards() {
   if pgrep -f 'sim\.py' >/dev/null 2>&1; then
@@ -76,6 +86,8 @@ trap cleanup EXIT
 
 # gateways HOMES...: gateways for exactly these homes, keeping their stores; replay only if they don't match.
 GW=""
+NH=0
+WARM=""
 gateways() {
   [ "$GW" = "$*" ] && return
   stop_gateways
@@ -94,6 +106,61 @@ gateways() {
     if grep -q FAIL "$LOGS/verify.log"; then echo "verification failed: see $LOGS/verify.log"; exit 1; fi
   fi
   GW="$*"
+  NH=$#
+  WARM=""
+}
+
+# scenario DST NAME SEED ROUNDS key=value ...: scenarios/all28_ctx.json at the selected settings, plus changes
+# (homes=a,b,c and holdout=a,b,c are lists)
+scenario() {
+  python - "scenarios/all28_ctx.json" "$@" <<'PY'
+import json, sys
+src, dst, name, seed, rounds, *kv = sys.argv[1:]
+d = json.load(open(src))
+d.update(name=name, seed=int(seed), rounds=int(rounds), fraction=1.0, client_lr=0.05, local_epochs=5, mu=0.0,
+         batch_size=128, dropout_p=0.0, personalise_epochs=5, personalise_div=3.0)
+for item in kv:
+    k, v = item.split("=", 1)
+    d[k] = v.split(",") if k in ("homes", "holdout") else (float(v) if "." in v else int(v))
+json.dump(d, open(dst, "w"), indent=1)
+PY
+}
+
+# warmup HOMES...: 2 rounds on the gateways just started, not counted; its folder is deleted afterwards
+warmup() {
+  local W="${PREFIX}_warmup" SC="$OUT/scenarios/${PREFIX}_warmup.json"
+  local -a EXTRA=()
+  [ "$*" != "$ALL" ] && EXTRA=("homes=$(echo "$@" | tr ' ' ',')")
+  rm -rf "${RES:?}/$W"
+  scenario "$SC" "$W" 0 2 "${EXTRA[@]}"
+  echo "    warm-up: 2 rounds, not counted  $(date +%T)"
+  if ! python coordinator.py --dataset "$DS" --scenario "$SC" > "$LOGS/warmup.log" 2>&1; then
+    echo "warm-up failed. Its log holds scores of the warm-up model only:  grep -n -i -A5 'error\|traceback' $LOGS/warmup.log"
+    exit 1
+  fi
+  rm -rf "${RES:?}/$W"
+}
+
+# check_run NAME N_HOMES: ok, paused or incomplete. Reads only round numbers, home names and times.
+check_run() {
+  python - "$RES/$1" "$ROUNDS" "$2" <<'PY'
+import sys
+import pandas as pd
+d, rounds, n = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+r = pd.read_csv(f"{d}/rounds.csv", usecols=["round", "seconds"])
+r = r[r["round"] <= rounds]
+s = pd.to_numeric(r["seconds"], errors="coerce")
+limit = 10 * s.median() + 60
+slow = s[s > limit]
+m = pd.read_csv(f"{d}/metrics.csv", usecols=["round", "home"])
+got = [m.loc[m["round"] == k, "home"].nunique() for k in (rounds + 1, rounds + 2)]
+if len(slow):
+    print(f"paused: round {int(r.loc[slow.index[0], 'round'])} took {slow.iloc[0]:.0f} s (limit {limit:.0f} s)")
+elif min(got) < n:
+    print(f"incomplete: {got[0]} homes in the final round and {got[1]} in the fine-tuned round, of {n}")
+else:
+    print("ok")
+PY
 }
 
 done_run() {   # finished = the fine-tuned round (rounds + 2) is in metrics.csv
@@ -105,33 +172,44 @@ done_run() {   # finished = the fine-tuned round (rounds + 2) is in metrics.csv
 run() {
   local NAME="$1" SEED="$2"; shift 2
   if done_run "$NAME"; then echo "skip $NAME (done)"; return; fi
-  guards
-  rm -rf "${RES:?}/$NAME"                        # an unfinished run starts again from round 1
-  local SC="$OUT/scenarios/$NAME.json"
-  python - "scenarios/all28_ctx.json" "$SC" "$NAME" "$SEED" "$ROUNDS" "$@" <<'PY'
-import json, sys
-src, dst, name, seed, rounds, *kv = sys.argv[1:]
-d = json.load(open(src))
-d.update(name=name, seed=int(seed), rounds=int(rounds), fraction=1.0, client_lr=0.05, local_epochs=5, mu=0.0,
-         batch_size=128, dropout_p=0.0, personalise_epochs=5, personalise_div=3.0)
-for item in kv:
-    k, v = item.split("=", 1)
-    d[k] = v.split(",") if k in ("homes", "holdout") else (float(v) if "." in v else int(v))
-json.dump(d, open(dst, "w"), indent=1)
-PY
-  echo "--- $NAME  $(date '+%a %T')"
-  python recorder.py --run "$NAME" > "$LOGS/recorder_$NAME.log" 2>&1 &
-  local REC=$!
-  local RC=0
-  python coordinator.py --dataset "$DS" --scenario "$SC" > "$LOGS/coord_$NAME.log" 2>&1 || RC=$?
-  kill "$REC" 2>/dev/null || true
-  wait "$REC" 2>/dev/null || true
-  if [ "$RC" != 0 ] || ! done_run "$NAME"; then
-    echo "$NAME stopped before round $((ROUNDS + 2)) (exit $RC). Its log holds test scores, so look only at the error:"
-    echo "  grep -n -i -A5 'error\|traceback' $LOGS/coord_$NAME.log"
-    exit 1
+  if [ "$WARM" != "$GW" ]; then                   # first counted run on these gateways: warm them up first
+    # shellcheck disable=SC2086
+    warmup $GW
+    WARM="$GW"
   fi
-  echo "    finished $(date +%T)"
+  local SC="$OUT/scenarios/$NAME.json" TRY STATUS X REC RC
+  scenario "$SC" "$NAME" "$SEED" "$ROUNDS" "$@"
+  for TRY in 1 2; do
+    guards
+    rm -rf "${RES:?}/$NAME"                      # an unfinished run starts again from round 1
+    echo "--- $NAME  $(date '+%a %T')"
+    python recorder.py --run "$NAME" > "$LOGS/recorder_$NAME.log" 2>&1 &
+    REC=$!
+    RC=0
+    python coordinator.py --dataset "$DS" --scenario "$SC" > "$LOGS/coord_$NAME.log" 2>&1 || RC=$?
+    kill "$REC" 2>/dev/null || true
+    wait "$REC" 2>/dev/null || true
+    if [ "$RC" != 0 ] || ! done_run "$NAME"; then
+      echo "$NAME stopped before round $((ROUNDS + 2)) (exit $RC). Its log holds test scores, so look only at the error:"
+      echo "  grep -n -i -A5 'error\|traceback' $LOGS/coord_$NAME.log"
+      exit 1
+    fi
+    STATUS="$(check_run "$NAME" "$NH")"
+    case "$STATUS" in
+      ok)
+        echo "    finished $(date +%T)"; return ;;
+      paused*)
+        X="$OUT/excluded/${NAME}_$(date +%m%d_%H%M%S)"
+        mkdir -p "$X"
+        mv "$RES/$NAME" "$X/run"
+        mv "$LOGS/coord_$NAME.log" "$X/"
+        echo "    $STATUS: the machine was paused (try $TRY of 2). Set aside in $X" ;;
+      *)
+        echo "    $NAME $STATUS: stopping. Its log holds test scores; look only for errors in $LOGS/coord_$NAME.log"
+        exit 1 ;;
+    esac
+  done
+  echo "$NAME was paused twice: keep the laptop awake (powercfg) and start again"; exit 1
 }
 
 has() { [[ " $PARTS " == *" $1 "* ]]; }
